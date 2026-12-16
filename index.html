@@ -550,7 +550,7 @@
                 <div class="text-xs text-[#A09B8C] space-y-1">
                   <div class="font-bold text-[#F0E6D2] text-sm">按当前分队直接发放海克斯暗牌：</div>
                   <p>• 点击右侧「开启海克斯抽签」将<span class="text-[#F0E6D2] font-bold">保留当前蓝红阵容</span>，直接从蓝队抽 1 卧底、红队抽 1 卧底。</p>
-                  <p>• 赛后将进入「队内暗投 $\rightarrow$ 胜负结算」，所有得分自动累计至今晚总积分榜。</p>
+                  <p>• 赛后将进入「队内暗投 → 胜负结算」，所有得分自动累计至今晚总积分榜。</p>
                 </div>
               </div>
 
@@ -766,45 +766,8 @@
                     <!-- Center Role Emblem -->
                     <div class="flex flex-col items-center text-center my-auto px-2">
                       <div id="card-role-icon-box" class="w-18 h-18 p-4 rounded-3xl flex items-center justify-center mb-3 border shadow-inner">
+                        <img id="card-role-img" src="./impostor.jpg" alt="潜伏卧底" class="hidden w-full h-full object-cover rounded-2xl" />
                         <i id="card-role-icon" class="fa-solid fa-shield-halved text-3xl"></i>
-                      </div>
-                      <!-- Custom Undercover Portrait (Loads ./impostor.jpg if uploaded, seamlessly falls back to custom Middle-Part Suspender Basketball Goose SVG) -->
-                      <div id="card-undercover-art" class="hidden w-24 h-24 rounded-2xl overflow-hidden border-2 border-[#E84057] shadow-[0_0_20px_rgba(232,64,87,0.45)] mb-2.5 bg-[#2B9BF0] relative shrink-0">
-                        <img src="./impostor.jpg" alt="潜伏卧底立绘" class="w-full h-full object-cover"
-                          onerror="this.style.display='none'; this.nextElementSibling.style.display='block';" />
-                        <svg style="display:none" class="w-full h-full" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
-                          <!-- Sky Blue Background -->
-                          <rect width="120" height="120" fill="#2EA3F2"/>
-                          <!-- Long Neck -->
-                          <rect x="52" y="34" width="16" height="30" rx="6" fill="#E89D7E"/>
-                          <!-- Goose Head & Middle-Part Black Hair -->
-                          <ellipse cx="60" cy="24" rx="14" ry="13" fill="#E89D7E"/>
-                          <path d="M44 24C42 13 51 8 60 13C69 8 78 13 76 24C73 18 65 16 60 18C55 16 47 18 44 24Z" fill="#2B2B2E"/>
-                          <!-- Eyes -->
-                          <circle cx="56" cy="22" r="3" fill="#FFFFFF"/>
-                          <circle cx="64" cy="22" r="3" fill="#FFFFFF"/>
-                          <circle cx="56.5" cy="22" r="1.2" fill="#111111"/>
-                          <circle cx="63.5" cy="22" r="1.2" fill="#111111"/>
-                          <!-- Yellow Beak -->
-                          <ellipse cx="60" cy="29" rx="6" ry="7.5" fill="#FACC15"/>
-                          <ellipse cx="60" cy="29.5" rx="3.2" ry="4.2" fill="#991B1B"/>
-                          <!-- Black Turtleneck & Arms -->
-                          <path d="M44 62C44 57 50 54 60 54C70 54 76 57 76 62L84 92L77 94L72 72L72 92L48 92L48 72L43 94L36 92L44 62Z" fill="#1F1F23"/>
-                          <!-- White Suspenders & Necklace -->
-                          <path d="M51 58L50 92H54L54 58H51Z" fill="#F8FAFC"/>
-                          <path d="M66 58L66 92H70L69 58H66Z" fill="#F8FAFC"/>
-                          <path d="M54 56L60 68L66 56" stroke="#94A3B8" stroke-width="1.5" fill="none"/>
-                          <rect x="59" y="68" width="2.2" height="4" rx="1" fill="#94A3B8"/>
-                          <!-- Grey Trousers -->
-                          <path d="M48 91H72L74 114H63L60 104L57 114H46L48 91Z" fill="#A8A29E"/>
-                          <!-- Hands -->
-                          <circle cx="39" cy="96" r="4.5" fill="#E89D7E"/>
-                          <circle cx="81" cy="96" r="4.5" fill="#E89D7E"/>
-                          <!-- Orange Basketball on Right -->
-                          <circle cx="99" cy="107" r="17" fill="#EA580C" stroke="#7C2D12" stroke-width="1.5"/>
-                          <path d="M84 102C92 98 106 98 114 102" stroke="#7C2D12" stroke-width="1.4" fill="none"/>
-                          <path d="M83 111C93 108 105 108 115 111" stroke="#7C2D12" stroke-width="1.4" fill="none"/>
-                        </svg>
                       </div>
                       <div class="text-[11px] font-bold uppercase tracking-[0.2em] text-[#C89B3C] mb-1">海克斯秘密契约</div>
                       <h2 id="card-role-title" class="text-2xl sm:text-3xl font-black tracking-tight mb-2">普通召唤师</h2>
@@ -815,10 +778,10 @@
 
                     <!-- Bottom Hide Action -->
                     <div class="w-full py-2 rounded-xl bg-[#010A13]/90 border border-[#785A28] text-center text-[#A09B8C] text-xs font-semibold">
-                <div class="text-xs text-[#A09B8C] space-y-1">
-                  <div class="font-bold text-[#F0E6D2] text-sm">按当前分队直接发放海克斯暗牌：</div>
-                  <p>• 点击右侧「开启海克斯抽签」将<span class="text-[#F0E6D2] font-bold">保留当前蓝红阵容</span>，直接从蓝队抽 1 卧底、红队抽 1 卧底。</p>
-                  <p>• 赛后将进入「队内暗投 → 胜负结算」，所有得分自动累计至今晚总积分榜。</p>
+                      <i class="fa-solid fa-eye-slash mr-1.5 text-[#C89B3C]"></i> 再次点击扣上符文牌防窥
+                    </div>
+                  </div>
+
                 </div>
               </div>
             </div>
@@ -999,9 +962,9 @@
                 <!-- Messages dynamically injected here -->
               </div>
 
-              <!-- Custom 6 Quick Banter Phrases Bar (Horizontal scroll on mobile, wrapped 2 rows on desktop) -->
+              <!-- Custom 6 Quick Banter Phrases Bar (Horizontal Scroll on Mobile, 2-Row Wrap on Desktop) -->
               <div class="px-2.5 pt-2 pb-1.5 border-t border-[#C89B3C]/20 bg-[#040D1A]/95 w-full overflow-hidden">
-                <div class="flex items-center gap-1.5 overflow-x-auto sm:flex-wrap sm:overflow-visible no-scrollbar pb-0.5" id="quick-phrases-bar">
+                <div class="flex items-center sm:flex-wrap gap-1.5 overflow-x-auto sm:overflow-visible no-scrollbar pb-0.5" id="quick-phrases-bar">
                   <button type="button" data-phrase="常规海克斯啊" class="btn-quick-phrase shrink-0 px-2.5 py-1 rounded-lg bg-[#091428] hover:bg-[#13284A] border border-[#0AC8B9]/35 text-[#0AC8B9] text-[11px] font-semibold transition">
                     常规海克斯啊
                   </button>
@@ -3183,8 +3146,8 @@
       const cardBack = document.getElementById('secret-card-back');
       const teamBadge = document.getElementById('card-team-badge');
       const roleIconBox = document.getElementById('card-role-icon-box');
+      const roleImg = document.getElementById('card-role-img');
       const roleIcon = document.getElementById('card-role-icon');
-      const undercoverArt = document.getElementById('card-undercover-art');
       const roleTitle = document.getElementById('card-role-title');
       const roleDesc = document.getElementById('card-role-desc');
 
@@ -3199,8 +3162,8 @@
           teamBadge.className = 'w-full py-2 px-4 rounded-xl text-center font-black text-xs sm:text-sm tracking-widest uppercase border bg-[#C89B3C]/15 border-[#C89B3C]/50 text-[#C89B3C]';
           cardBack.className = 'backface-hidden rotate-y-180 absolute inset-0 rounded-3xl bg-gradient-to-b from-[#1F1A10] via-[#091428] to-[#010A13] border-2 border-[#C89B3C] p-5 flex flex-col items-center justify-between shadow-2xl overflow-hidden';
           roleIconBox.className = 'w-18 h-18 p-4 rounded-3xl bg-[#C89B3C]/20 border-[#C89B3C]/60 text-[#C89B3C] flex items-center justify-center mb-3 border shadow-inner';
-          roleIconBox.classList.remove('hidden');
-          undercoverArt.classList.add('hidden');
+          roleImg.classList.add('hidden');
+          roleIcon.classList.remove('hidden');
           roleIcon.className = 'fa-solid fa-chair text-3xl';
           roleTitle.textContent = '替补观战席';
           roleTitle.className = 'text-2xl sm:text-3xl font-black tracking-tight mb-2 text-[#C89B3C]';
@@ -3215,16 +3178,24 @@
 
           if (isUndercover) {
             cardBack.className = 'backface-hidden rotate-y-180 absolute inset-0 rounded-3xl bg-gradient-to-b from-[#260918] via-[#120714] to-[#010A13] border-2 border-[#E84057] glow-hex-undercover p-5 flex flex-col items-center justify-between shadow-2xl overflow-hidden';
-            roleIconBox.classList.add('hidden');
-            undercoverArt.classList.remove('hidden');
+            roleIconBox.className = 'w-24 h-24 overflow-hidden rounded-3xl bg-[#E84057]/20 border-[#E84057]/60 text-[#E84057] flex items-center justify-center mb-3 border shadow-inner';
+            roleImg.onerror = () => {
+              roleImg.classList.add('hidden');
+              roleIconBox.className = 'w-18 h-18 p-4 rounded-3xl bg-[#E84057]/20 border-[#E84057]/60 text-[#E84057] flex items-center justify-center mb-3 border shadow-inner';
+              roleIcon.classList.remove('hidden');
+              roleIcon.className = 'fa-solid fa-mask text-3xl';
+            };
+            roleImg.classList.remove('hidden');
+            roleIcon.classList.add('hidden');
+            roleIcon.className = 'fa-solid fa-mask text-3xl';
             roleTitle.textContent = '潜伏卧底';
-            roleTitle.className = 'text-2xl sm:text-3xl font-black tracking-tight mb-1.5 text-[#E84057]';
+            roleTitle.className = 'text-2xl sm:text-3xl font-black tracking-tight mb-2 text-[#E84057]';
             roleDesc.textContent = '秘密任务：让本队输掉比赛（赢则0分），且不被队友投成最高票（逃脱+2分，0票+4分）！';
           } else {
             cardBack.className = 'backface-hidden rotate-y-180 absolute inset-0 rounded-3xl bg-gradient-to-b from-[#062633] via-[#091428] to-[#010A13] border-2 border-[#0AC8B9] glow-hex-cyan p-5 flex flex-col items-center justify-between shadow-2xl overflow-hidden';
             roleIconBox.className = 'w-18 h-18 p-4 rounded-3xl bg-[#0AC8B9]/20 border-[#0AC8B9]/60 text-[#0AC8B9] flex items-center justify-center mb-3 border shadow-inner';
-            roleIconBox.classList.remove('hidden');
-            undercoverArt.classList.add('hidden');
+            roleImg.classList.add('hidden');
+            roleIcon.classList.remove('hidden');
             roleIcon.className = 'fa-solid fa-shield-halved text-3xl';
             roleTitle.textContent = '普通召唤师';
             roleTitle.className = 'text-2xl sm:text-3xl font-black tracking-tight mb-2 text-[#0AC8B9]';
