@@ -1,0 +1,3678 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <!-- Lock viewport scale to prevent mobile Safari/Chrome input auto-zoom -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>嚎哭深渊 · 海克斯大乱斗 5v5 卧底内战系统</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- PeerJS (Zero-Config WebRTC P2P Multiplayer Engine) -->
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <!-- Google Fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;900&family=Inter:wght@400;600;700;900&family=Noto+Sans+SC:wght@400;500;700;900&display=swap" rel="stylesheet">
+  <!-- FontAwesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <style>
+    :root {
+      --hex-gold-light: #F0E6D2;
+      --hex-gold: #C89B3C;
+      --hex-gold-dark: #785A28;
+      --hex-cyan: #0AC8B9;
+      --hex-cyan-glow: rgba(10, 200, 185, 0.35);
+      --hex-blue-deep: #091428;
+      --hex-obsidian: #010A13;
+      --team-blue: #0BC6E3;
+      --team-red: #E84057;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      max-width: 100vw;
+      overflow-x: hidden;
+      touch-action: manipulation;
+    }
+
+    body {
+      font-family: 'Inter', 'Noto Sans SC', sans-serif;
+      background-color: var(--hex-obsidian);
+      color: var(--hex-gold-light);
+      background-image:
+        radial-gradient(circle at 50% 0%, rgba(10, 200, 185, 0.14) 0%, transparent 55%),
+        radial-gradient(circle at 12% 85%, rgba(11, 198, 227, 0.10) 0%, transparent 45%),
+        radial-gradient(circle at 88% 85%, rgba(232, 64, 87, 0.10) 0%, transparent 45%),
+        linear-gradient(180deg, #040D1A 0%, #010A13 100%);
+      min-height: 100vh;
+    }
+
+    /* CRITICAL MOBILE ANTI-ZOOM RULE: Enforce 16px on all inputs so iOS Safari never zooms */
+    input, textarea, select {
+      font-size: 16px !important;
+      line-height: 1.4;
+    }
+
+    .font-hex-title {
+      font-family: 'Cinzel', 'Noto Sans SC', serif;
+    }
+
+    /* Hextech Panel Styling */
+    .hex-panel {
+      background: linear-gradient(180deg, rgba(9, 20, 40, 0.94) 0%, rgba(1, 10, 19, 0.98) 100%);
+      border: 1px solid rgba(200, 155, 60, 0.45);
+      box-shadow: 0 10px 35px rgba(0, 0, 0, 0.75), inset 0 0 24px rgba(10, 200, 185, 0.06);
+      position: relative;
+    }
+
+    .hex-panel::before {
+      content: '';
+      position: absolute;
+      inset: 3px;
+      border: 1px solid rgba(200, 155, 60, 0.14);
+      pointer-events: none;
+      border-radius: inherit;
+    }
+
+    /* Hextech Gold Metallic Button */
+    .btn-hex-gold {
+      background: linear-gradient(180deg, #1E282D 0%, #0A1428 100%);
+      border: 1.5px solid #C89B3C;
+      color: #F0E6D2;
+      box-shadow: 0 0 15px rgba(200, 155, 60, 0.25), inset 0 0 12px rgba(200, 155, 60, 0.15);
+      transition: all 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .btn-hex-gold:hover:not(:disabled) {
+      border-color: #F0E6D2;
+      background: linear-gradient(180deg, #2A3840 0%, #11203B 100%);
+      box-shadow: 0 0 22px rgba(200, 155, 60, 0.5), inset 0 0 16px rgba(10, 200, 185, 0.25);
+      transform: translateY(-1px);
+    }
+    .btn-hex-gold:active:not(:disabled) {
+      transform: translateY(1px);
+    }
+    .btn-hex-gold:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    /* Hextech Cyan Primary Action Button */
+    .btn-hex-cyan {
+      background: linear-gradient(180deg, #094D5C 0%, #052633 100%);
+      border: 1.5px solid #0AC8B9;
+      color: #E6FFFA;
+      box-shadow: 0 0 20px rgba(10, 200, 185, 0.3), inset 0 0 14px rgba(10, 200, 185, 0.2);
+      transition: all 0.2s ease;
+    }
+    .btn-hex-cyan:hover:not(:disabled) {
+      background: linear-gradient(180deg, #0D6E82 0%, #07384A 100%);
+      border-color: #6FFFE9;
+      box-shadow: 0 0 28px rgba(10, 200, 185, 0.55), inset 0 0 18px rgba(10, 200, 185, 0.3);
+      transform: translateY(-1px);
+    }
+    .btn-hex-cyan:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    /* Hextech SVG Honeycomb Grid Background */
+    .hex-grid-bg {
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='100' viewBox='0 0 56 100'%3E%3Cpath d='M28 66L0 50L0 16L28 0L56 16L56 50L28 66L28 100' fill='none' stroke='%230AC8B9' stroke-opacity='0.045' stroke-width='1'/%3E%3Cpath d='M28 0L28 34L0 50L0 84L28 100L56 84L56 50L28 34' fill='none' stroke='%23C89B3C' stroke-opacity='0.035' stroke-width='1'/%3E%3C/svg%3E");
+    }
+
+    /* 3D Flip Card Styling */
+    .perspective-1000 {
+      perspective: 1200px;
+    }
+    .transform-style-3d {
+      transform-style: preserve-3d;
+      transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .rotate-y-180 {
+      transform: rotateY(180deg);
+    }
+    .backface-hidden {
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+    }
+
+    /* Team Specific Glows */
+    .glow-hex-blue {
+      border-color: rgba(11, 198, 227, 0.5);
+      box-shadow: 0 0 25px rgba(11, 198, 227, 0.16), inset 0 0 18px rgba(11, 198, 227, 0.08);
+    }
+    .glow-hex-red {
+      border-color: rgba(232, 64, 87, 0.5);
+      box-shadow: 0 0 25px rgba(232, 64, 87, 0.16), inset 0 0 18px rgba(232, 64, 87, 0.08);
+    }
+    .glow-hex-cyan {
+      box-shadow: 0 0 35px rgba(10, 200, 185, 0.3), inset 0 0 20px rgba(200, 155, 60, 0.15);
+    }
+    .glow-hex-undercover {
+      box-shadow: 0 0 38px rgba(232, 64, 87, 0.45), inset 0 0 24px rgba(168, 85, 247, 0.25);
+    }
+
+    @keyframes spinSlow {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    @keyframes spinReverseSlow {
+      from { transform: rotate(360deg); }
+      to { transform: rotate(0deg); }
+    }
+    .animate-rune-slow {
+      animation: spinSlow 24s linear infinite;
+    }
+    .animate-rune-reverse {
+      animation: spinReverseSlow 18s linear infinite;
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(1, 10, 19, 0.6);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #785A28;
+      border-radius: 9999px;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="hex-grid-bg antialiased selection:bg-[#0AC8B9] selection:text-[#010A13] flex flex-col">
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 flex flex-col gap-2 w-11/12 max-w-md pointer-events-none"></div>
+
+  <!-- Custom Hextech Confirm Modal -->
+  <div id="custom-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+    <div class="hex-panel rounded-2xl max-w-sm w-full p-6 shadow-2xl transform transition-all">
+      <div class="flex items-center gap-3 mb-3">
+        <div id="modal-icon" class="w-10 h-10 rounded-xl bg-[#C89B3C]/15 border border-[#C89B3C]/50 text-[#F0E6D2] flex items-center justify-center text-lg">
+          <i class="fa-solid fa-gem"></i>
+        </div>
+        <h3 id="modal-title" class="text-lg font-bold text-[#F0E6D2] tracking-wide">海克斯系统提示</h3>
+      </div>
+      <p id="modal-message" class="text-[#A09B8C] text-sm leading-relaxed mb-6">内容</p>
+      <div class="flex justify-end gap-3">
+        <button id="modal-cancel" class="px-4 py-2 rounded-xl bg-[#091428] hover:bg-[#112240] border border-[#785A28] text-[#A09B8C] text-sm font-medium transition">取消</button>
+        <button id="modal-confirm" class="btn-hex-gold px-5 py-2 rounded-xl text-sm font-bold">确认执行</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Quick Join / Rename Modal -->
+  <div id="nickname-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/85 backdrop-blur-md p-4">
+    <div class="hex-panel rounded-3xl max-w-sm w-full p-6 sm:p-7 shadow-2xl transform transition-all">
+      <div class="text-center mb-5">
+        <div class="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-[#040D1A] border border-[#0AC8B9]/60 mb-3 shadow-inner">
+          <i id="nick-modal-icon" class="fa-solid fa-bolt text-2xl text-[#0AC8B9]"></i>
+        </div>
+        <div id="nick-modal-badge" class="inline-block px-3 py-0.5 rounded-full bg-[#0AC8B9]/15 border border-[#0AC8B9]/40 text-[#0AC8B9] text-xs font-bold mb-1.5">
+          邀请房间号：----
+        </div>
+        <h3 id="nick-modal-title" class="text-xl font-black text-[#F0E6D2]">海克斯快速入座</h3>
+        <p id="nick-modal-subtitle" class="text-xs text-[#A09B8C] mt-1">输入你的召唤师游戏 ID，按回车直接进入内战房间</p>
+      </div>
+
+      <div class="space-y-4">
+        <div class="relative">
+          <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-[#C89B3C]">
+            <i class="fa-solid fa-chess-knight"></i>
+          </div>
+          <input type="text" id="modal-nickname-input" maxlength="16" enterkeyhint="go" placeholder="例如：深渊大乱斗之王"
+            class="w-full pl-10 pr-4 py-3.5 bg-[#010A13] border border-[#C89B3C] focus:border-[#0AC8B9] focus:ring-2 focus:ring-[#0AC8B9]/30 rounded-xl text-[#F0E6D2] placeholder-[#5B5A56] font-bold outline-none transition" />
+        </div>
+
+        <div class="flex gap-2.5">
+          <button id="btn-nick-modal-cancel" class="px-4 py-3 rounded-xl bg-[#091428] hover:bg-[#132442] border border-[#785A28] text-[#A09B8C] text-xs font-bold transition">
+            返回首页
+          </button>
+          <button id="btn-nick-modal-submit" class="btn-hex-cyan flex-1 py-3 px-4 rounded-xl font-black text-sm flex items-center justify-center gap-2">
+            <i class="fa-solid fa-door-open"></i>
+            <span id="btn-nick-modal-text">立即进入房间</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Header Navbar -->
+  <header class="border-b border-[#C89B3C]/35 bg-[#010A13]/90 backdrop-blur-md sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <!-- Copyright-Free Original Hextech Core Crest SVG -->
+        <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-[#091428] border border-[#C89B3C]/60 flex items-center justify-center shadow-lg relative overflow-hidden shrink-0">
+          <svg class="w-7 h-7 sm:w-8 sm:h-8" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <polygon points="32,4 56,18 56,46 32,60 8,46 8,18" stroke="#C89B3C" stroke-width="2.5" fill="#091428"/>
+            <polygon points="32,12 49,22 49,42 32,52 15,42 15,22" stroke="#0AC8B9" stroke-width="1.5" fill="rgba(10,200,185,0.12)"/>
+            <circle cx="32" cy="32" r="7" fill="#0AC8B9" stroke="#F0E6D2" stroke-width="1.5"/>
+            <line x1="32" y1="4" x2="32" y2="12" stroke="#C89B3C" stroke-width="2"/>
+            <line x1="32" y1="52" x2="32" y2="60" stroke="#C89B3C" stroke-width="2"/>
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="font-hex-title font-black text-sm sm:text-xl tracking-wider text-[#F0E6D2]">
+              嚎哭深渊 · 海克斯大乱斗
+            </h1>
+            <span class="hidden md:inline-block px-2 py-0.5 text-[10px] font-bold tracking-widest uppercase bg-[#0AC8B9]/15 text-[#0AC8B9] border border-[#0AC8B9]/40 rounded">
+              HEXTECH ARAM 5V5
+            </span>
+          </div>
+          <p class="text-[11px] text-[#A09B8C] hidden sm:block">5v5 自由选边换位 · 队内暗投抓内鬼 · 整晚多局积分榜</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 sm:gap-3">
+        <!-- Sound Effect Toggle -->
+        <button id="btn-toggle-sound" title="海克斯音效开关" class="w-9 h-9 rounded-xl bg-[#091428] hover:bg-[#122442] border border-[#C89B3C]/40 text-[#C89B3C] flex items-center justify-center transition">
+          <i id="sound-icon" class="fa-solid fa-volume-high text-xs"></i>
+        </button>
+
+        <!-- Sync Status Badge -->
+        <span id="connection-badge" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-medium bg-[#091428] text-[#A09B8C] border border-[#C89B3C]/30">
+          <span class="w-2 h-2 rounded-full bg-[#0AC8B9] shadow-[0_0_8px_#0AC8B9]" id="connection-dot"></span>
+          <span id="connection-text" class="hidden sm:inline">在线联机已就绪</span>
+          <span id="connection-text-mobile" class="sm:hidden">已就绪</span>
+        </span>
+
+        <!-- Leave Room Button -->
+        <button id="btn-leave-room" class="hidden px-3 py-1.5 rounded-xl bg-[#091428] hover:bg-[#E84057]/20 hover:text-[#E84057] hover:border-[#E84057]/50 text-[#A09B8C] border border-[#C89B3C]/35 text-xs font-semibold transition flex items-center gap-1.5">
+          <i class="fa-solid fa-right-from-bracket"></i>
+          <span class="hidden sm:inline">退出大厅</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content Container -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 py-5 sm:py-7 flex flex-col justify-center">
+
+    <!-- ========================================== -->
+    <!-- VIEW 1: SUMMONER LOBBY / ENTRY SCREEN      -->
+    <!-- ========================================== -->
+    <section id="view-lobby" class="max-w-lg mx-auto w-full space-y-5">
+      <div class="hex-panel rounded-3xl p-6 sm:p-8 overflow-hidden">
+        <!-- Ambient Arcane Corner SVG Ornament -->
+        <svg class="absolute -top-12 -right-12 w-44 h-44 text-[#0AC8B9]/10 pointer-events-none animate-rune-slow" viewBox="0 0 100 100" fill="none">
+          <circle cx="50" cy="50" r="46" stroke="currentColor" stroke-width="1.5" stroke-dasharray="6 4"/>
+          <polygon points="50,8 86,29 86,71 50,92 14,71 14,29" stroke="#C89B3C" stroke-opacity="0.25" stroke-width="1"/>
+          <polygon points="50,18 78,50 50,82 22,50" stroke="currentColor" stroke-width="1"/>
+        </svg>
+
+        <div class="text-center mb-6 relative z-10">
+          <!-- Custom Poro-Inspired Geometric Ice-Spirit Crest (100% Original Vector) -->
+          <div class="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-[#040D1A] border border-[#C89B3C]/60 mb-3 shadow-inner relative">
+            <svg class="w-11 h-11" viewBox="0 0 64 64" fill="none">
+              <path d="M18 24C12 18 11 11 16 9C20 8 23 13 24 19" stroke="#C89B3C" stroke-width="2.5" stroke-linecap="round"/>
+              <path d="M46 24C52 18 53 11 48 9C44 8 41 13 40 19" stroke="#C89B3C" stroke-width="2.5" stroke-linecap="round"/>
+              <circle cx="32" cy="35" r="18" fill="#F0E6D2" fill-opacity="0.12" stroke="#0AC8B9" stroke-width="2"/>
+              <circle cx="25" cy="32" r="2.2" fill="#0AC8B9"/>
+              <circle cx="39" cy="32" r="2.2" fill="#0AC8B9"/>
+              <path d="M29 39C29 37.5 35 37.5 35 39C35 42 32 45 32 45C32 45 29 42 29 39Z" fill="#E84057"/>
+            </svg>
+          </div>
+
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#0AC8B9]/10 border border-[#0AC8B9]/35 text-[#0AC8B9] text-xs font-bold mb-2">
+            <i class="fa-solid fa-snowflake"></i> 嚎哭深渊 · 10人海克斯内战局
+          </div>
+          <h2 class="text-2xl sm:text-3xl font-black text-[#F0E6D2] tracking-tight">谁是深渊里的海克斯内鬼？</h2>
+          <p class="text-[#A09B8C] text-xs sm:text-sm mt-2 leading-relaxed">
+            支持自由点击空位选边（含4个板凳换位席）、赛后队内暗投抓内鬼，每边各潜伏 <span class="text-[#C89B3C] font-bold">1名卧底</span>
+          </p>
+        </div>
+
+        <!-- Summoner Name Input -->
+        <div class="space-y-4 relative z-10">
+          <div>
+            <label for="input-nickname" class="block text-xs font-bold uppercase tracking-wider text-[#C89B3C] mb-1.5">
+              召唤师名称 / 游戏 ID
+            </label>
+            <div class="relative">
+              <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-[#C89B3C]">
+                <i class="fa-solid fa-chess-knight"></i>
+              </div>
+              <input type="text" id="input-nickname" maxlength="16" placeholder="输入你的召唤师ID（如：深渊大乱斗之王）" 
+                class="w-full pl-10 pr-4 py-3 bg-[#010A13] border border-[#785A28] focus:border-[#0AC8B9] focus:ring-2 focus:ring-[#0AC8B9]/25 rounded-xl text-[#F0E6D2] placeholder-[#5B5A56] outline-none transition" />
+            </div>
+          </div>
+
+          <!-- Action Buttons -->
+          <div class="pt-1 space-y-3">
+            <button id="btn-create-room" class="btn-hex-cyan w-full py-3.5 px-4 rounded-xl font-black text-sm sm:text-base flex items-center justify-center gap-2.5">
+              <i class="fa-solid fa-wand-magic-sparkles"></i>
+              <span>创建海克斯内战房间 (房主)</span>
+            </button>
+
+            <div class="relative flex py-1.5 items-center">
+              <div class="flex-grow border-t border-[#785A28]/50"></div>
+              <span class="flex-shrink mx-3 text-xs text-[#A09B8C] font-medium">或输入 4 位房间号加入</span>
+              <div class="flex-grow border-t border-[#785A28]/50"></div>
+            </div>
+
+            <div class="flex gap-2">
+              <input type="text" id="input-room-code" maxlength="4" placeholder="4位房号" 
+                class="flex-1 min-w-0 px-3 py-3 bg-[#010A13] border border-[#785A28] focus:border-[#C89B3C] focus:ring-2 focus:ring-[#C89B3C]/25 rounded-xl text-[#F0E6D2] placeholder-[#5B5A56] font-mono font-bold uppercase tracking-[0.2em] text-center outline-none transition" />
+              <button id="btn-join-room" class="btn-hex-gold px-5 py-3 rounded-xl font-bold text-sm flex items-center gap-2 shrink-0">
+                <i class="fa-solid fa-door-open text-[#0AC8B9]"></i>
+                <span>进入大厅</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Offline / Pass-and-Play Mode Card -->
+      <div class="hex-panel rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row items-center justify-between gap-4">
+        <div class="flex items-center gap-3 text-center sm:text-left">
+          <div class="w-10 h-10 rounded-xl bg-[#C89B3C]/15 border border-[#C89B3C]/40 text-[#C89B3C] flex items-center justify-center shrink-0">
+            <i class="fa-solid fa-mobile-screen text-lg"></i>
+          </div>
+          <div>
+            <h3 class="text-sm font-bold text-[#F0E6D2]">单机演练 / 线下传手机抽签</h3>
+            <p class="text-xs text-[#A09B8C]">网吧开黑或语音房单人代抽，体验完整抽卡+投票+积分流程</p>
+          </div>
+        </div>
+        <button id="btn-local-mode" class="btn-hex-gold w-full sm:w-auto px-4 py-2.5 rounded-xl text-xs font-bold shrink-0">
+          进入单机演练
+        </button>
+      </div>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- VIEW 2: ACTIVE HEX-ROOM (MAIN + CHAT)      -->
+    <!-- ========================================== -->
+    <section id="view-room" class="hidden pb-24 lg:pb-0">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        
+        <!-- LEFT / MAIN COLUMN: 5v5 ARENA, VOTING, SCOREBOARD (8 cols on Desktop) -->
+        <div class="lg:col-span-8 space-y-5">
+
+          <!-- Room Top Info Bar -->
+          <div class="hex-panel rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row items-center justify-between gap-3">
+            <div class="flex flex-wrap items-center justify-center sm:justify-start gap-2.5">
+              <div class="flex items-center gap-2 bg-[#010A13] px-3.5 py-2 rounded-xl border border-[#C89B3C]/50">
+                <span class="text-xs text-[#A09B8C]">房间号</span>
+                <span id="display-room-code" class="font-mono font-black text-lg sm:text-xl tracking-[0.2em] text-[#0AC8B9]">----</span>
+                <button id="btn-copy-code" title="复制房间号" class="ml-1 text-[#C89B3C] hover:text-[#F0E6D2] transition p-1">
+                  <i class="fa-regular fa-copy"></i>
+                </button>
+              </div>
+
+              <button id="btn-copy-link" class="btn-hex-gold px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5">
+                <i class="fa-solid fa-link text-[#0AC8B9]"></i>
+                <span>复制邀请链接</span>
+              </button>
+
+              <!-- Edit My Nickname Button -->
+              <button id="btn-edit-my-name" class="px-3 py-2 rounded-xl bg-[#091428] hover:bg-[#132647] border border-[#C89B3C]/40 text-xs font-semibold text-[#F0E6D2] flex items-center gap-1.5 transition">
+                <i class="fa-solid fa-pen-to-square text-[#C89B3C]"></i>
+                <span id="header-my-name" class="max-w-[90px] truncate">改名</span>
+              </button>
+
+              <span id="local-mode-badge" class="hidden px-3 py-1.5 rounded-xl bg-[#C89B3C]/15 border border-[#C89B3C]/40 text-[#C89B3C] text-xs font-bold">
+                <i class="fa-solid fa-flask-vial mr-1"></i>单机演练
+              </span>
+            </div>
+
+            <!-- Round & Summoner Counter -->
+            <div class="flex items-center gap-3">
+              <div class="text-right">
+                <div class="text-[11px] text-[#A09B8C]">
+                  第 <strong id="display-round-num" class="text-[#C89B3C]">1</strong> 局 · 席位
+                </div>
+                <div class="font-black text-base sm:text-lg leading-tight">
+                  <span id="seated-count" class="text-[#0AC8B9]">0</span>
+                  <span class="text-[#5B5A56] text-xs">/ 10</span>
+                  <span id="total-room-count-badge" class="ml-1 text-[11px] font-semibold text-[#A09B8C]">(共0人)</span>
+                </div>
+              </div>
+              <div class="w-10 h-10 rounded-xl bg-[#010A13] border border-[#C89B3C]/50 flex items-center justify-center">
+                <i class="fa-solid fa-trophy text-[#C89B3C]"></i>
+              </div>
+            </div>
+          </div>
+
+          <!-- ======================================================== -->
+          <!-- SUB-VIEW A: PHASE 1 - 5v5 CUSTOM LOBBY SEATING + BENCH   -->
+          <!-- ======================================================== -->
+          <div id="stage-waiting" class="space-y-4">
+
+            <!-- Lobby Header & Host Quick Tools -->
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 px-1">
+              <div>
+                <h3 class="text-sm sm:text-base font-black text-[#F0E6D2] flex items-center gap-2">
+                  <i class="fa-solid fa-arrows-left-right text-[#0AC8B9]"></i>
+                  <span>自定义对阵席位（点击任意空位自由换边 / 坐板凳）</span>
+                </h3>
+                <p class="text-[11px] text-[#A09B8C] mt-0.5">蓝红两队各 5 席，下方预留 4 个板凳中转席；抽签将直接按当前蓝红阵营发牌</p>
+              </div>
+
+              <!-- Host Quick Tools -->
+              <div id="host-waiting-tools" class="hidden flex flex-wrap items-center gap-2">
+                <button id="btn-shuffle-teams" class="btn-hex-gold px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 border-[#0AC8B9]/70">
+                  <i class="fa-solid fa-shuffle text-[#0AC8B9]"></i>
+                  <span>随机打乱分队</span>
+                </button>
+                <button id="btn-fill-bots" class="btn-hex-gold px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5">
+                  <i class="fa-solid fa-robot text-[#C89B3C]"></i>
+                  <span>补满10人测试</span>
+                </button>
+                <button id="btn-clear-bots" class="hidden px-2.5 py-2 rounded-xl bg-[#091428] hover:bg-[#152847] border border-[#785A28] text-xs font-semibold text-[#A09B8C] transition">
+                  清空AI
+                </button>
+              </div>
+            </div>
+
+            <!-- 5v5 BLUE vs RED SIDE-BY-SIDE ARENA -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              
+              <!-- BLUE TEAM 5 SLOTS -->
+              <div class="hex-panel rounded-3xl p-4 sm:p-5 glow-hex-blue">
+                <div class="flex items-center justify-between pb-3 mb-3 border-b border-[#0BC6E3]/25">
+                  <div class="flex items-center gap-2.5">
+                    <div class="w-8 h-8 rounded-xl bg-[#0BC6E3]/15 border border-[#0BC6E3]/50 text-[#0BC6E3] flex items-center justify-center font-black text-sm">
+                      蓝
+                    </div>
+                    <div>
+                      <h4 class="font-black text-sm sm:text-base text-[#0BC6E3] tracking-wide">蓝色方 · BLUE SIDE</h4>
+                      <p class="text-[10px] text-[#A09B8C]">出战席位 (最多 5 人 · 含 1 卧底)</p>
+                    </div>
+                  </div>
+                  <span id="lobby-blue-count" class="px-2.5 py-1 rounded-lg bg-[#0BC6E3]/15 border border-[#0BC6E3]/30 text-[#0BC6E3] text-xs font-bold">0 / 5</span>
+                </div>
+
+                <div id="lobby-blue-slots" class="space-y-2">
+                  <!-- 5 Blue Slots rendered here -->
+                </div>
+              </div>
+
+              <!-- RED TEAM 5 SLOTS -->
+              <div class="hex-panel rounded-3xl p-4 sm:p-5 glow-hex-red">
+                <div class="flex items-center justify-between pb-3 mb-3 border-b border-[#E84057]/25">
+                  <div class="flex items-center gap-2.5">
+                    <div class="w-8 h-8 rounded-xl bg-[#E84057]/15 border border-[#E84057]/50 text-[#E84057] flex items-center justify-center font-black text-sm">
+                      红
+                    </div>
+                    <div>
+                      <h4 class="font-black text-sm sm:text-base text-[#E84057] tracking-wide">红色方 · RED SIDE</h4>
+                      <p class="text-[10px] text-[#A09B8C]">出战席位 (最多 5 人 · 含 1 卧底)</p>
+                    </div>
+                  </div>
+                  <span id="lobby-red-count" class="px-2.5 py-1 rounded-lg bg-[#E84057]/15 border border-[#E84057]/30 text-[#E84057] text-xs font-bold">0 / 5</span>
+                </div>
+
+                <div id="lobby-red-slots" class="space-y-2">
+                  <!-- 5 Red Slots rendered here -->
+                </div>
+              </div>
+
+            </div>
+
+            <!-- 4-SLOT BENCH / SWAP BUFFER ZONE -->
+            <div class="hex-panel rounded-3xl p-4 sm:p-5 border-[#C89B3C]/35">
+              <div class="flex items-center justify-between mb-3">
+                <div class="flex items-center gap-2">
+                  <div class="w-7 h-7 rounded-lg bg-[#C89B3C]/15 border border-[#C89B3C]/40 text-[#C89B3C] flex items-center justify-center text-xs">
+                    <i class="fa-solid fa-chair"></i>
+                  </div>
+                  <div>
+                    <h4 class="text-xs sm:text-sm font-black text-[#F0E6D2]">替补 / 换位中转板凳区（4 席）</h4>
+                    <p class="text-[10px] text-[#A09B8C]">10 人满员想互换队伍时，可先点击板凳空位暂坐中转（板凳席不参与本局抽牌）</p>
+                  </div>
+                </div>
+                <span id="lobby-bench-count" class="px-2 py-0.5 rounded-lg bg-[#010A13] border border-[#785A28]/50 text-[#C89B3C] text-xs font-bold">0 / 4</span>
+              </div>
+
+              <div id="lobby-bench-slots" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-2">
+                <!-- 4 Bench Slots rendered here -->
+              </div>
+            </div>
+
+            <!-- Hextech Draft Action Footer -->
+            <div class="hex-panel rounded-3xl p-4 sm:p-5 flex flex-col md:flex-row items-center justify-between gap-4">
+              <div class="flex items-start gap-3">
+                <div class="w-10 h-10 rounded-xl bg-[#0AC8B9]/15 border border-[#0AC8B9]/40 text-[#0AC8B9] flex items-center justify-center shrink-0 mt-0.5">
+                  <i class="fa-solid fa-dice-d20 text-lg"></i>
+                </div>
+                <div class="text-xs text-[#A09B8C] space-y-1">
+                  <div class="font-bold text-[#F0E6D2] text-sm">按当前分队直接发放海克斯暗牌：</div>
+                  <p>• 点击右侧「开启海克斯抽签」将<span class="text-[#F0E6D2] font-bold">保留当前蓝红阵容</span>，直接从蓝队抽 1 卧底、红队抽 1 卧底。</p>
+                  <p>• 赛后将进入「队内暗投 $\rightarrow$ 胜负结算」，所有得分自动累计至今晚总积分榜。</p>
+                </div>
+              </div>
+
+              <div class="w-full md:w-auto shrink-0">
+                <button id="btn-start-draw" class="hidden btn-hex-cyan w-full md:w-auto px-6 py-3.5 rounded-2xl font-black text-sm sm:text-base flex items-center justify-center gap-2">
+                  <i class="fa-solid fa-bolt"></i>
+                  <span>开启海克斯抽签</span>
+                </button>
+                <div id="guest-waiting-banner" class="hidden px-4 py-3 rounded-2xl bg-[#010A13] border border-[#C89B3C]/40 text-[#F0E6D2] text-xs sm:text-sm font-medium flex items-center justify-center gap-2">
+                  <i class="fa-solid fa-hourglass-half text-[#0AC8B9] animate-spin"></i>
+                  <span>选好座位后，等待房主开启抽签...</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- ======================================================== -->
+          <!-- SUB-VIEW B: PHASE 2, 3 & 4 (DRAWN / VOTING / REVEALED)   -->
+          <!-- ======================================================== -->
+          <div id="stage-game" class="hidden space-y-5">
+
+            <!-- Flow Stepper Indicator -->
+            <div class="hex-panel rounded-2xl p-3 sm:p-4 flex items-center justify-around text-xs font-bold">
+              <div id="step-badge-drawn" class="flex items-center gap-1.5 text-[#0AC8B9]">
+                <span class="w-5 h-5 rounded-full bg-[#0AC8B9] text-[#010A13] flex items-center justify-center text-[11px] font-black">1</span>
+                <span>发牌潜伏中</span>
+              </div>
+              <i class="fa-solid fa-chevron-right text-[#5B5A56] text-[10px]"></i>
+              <div id="step-badge-voting" class="flex items-center gap-1.5 text-[#5B5A56]">
+                <span class="w-5 h-5 rounded-full bg-[#091428] border border-[#785A28] flex items-center justify-center text-[11px]">2</span>
+                <span>赛后队内暗投</span>
+              </div>
+              <i class="fa-solid fa-chevron-right text-[#5B5A56] text-[10px]"></i>
+              <div id="step-badge-revealed" class="flex items-center gap-1.5 text-[#5B5A56]">
+                <span class="w-5 h-5 rounded-full bg-[#091428] border border-[#785A28] flex items-center justify-center text-[11px]">3</span>
+                <span>揭晓与积分结算</span>
+              </div>
+            </div>
+
+            <!-- Pass-and-Play / Bot Perspective Switcher -->
+            <div id="pass-and-play-bar" class="hidden hex-panel rounded-2xl p-4 border-[#C89B3C]/50">
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                <div class="flex items-center gap-2 text-[#C89B3C] text-xs font-bold">
+                  <i class="fa-solid fa-eye"></i>
+                  <span>视角切换器（查看测试召唤师或代操作投票）：</span>
+                </div>
+                <div id="switcher-buttons" class="flex flex-wrap gap-1.5">
+                  <!-- Switcher buttons -->
+                </div>
+              </div>
+            </div>
+
+            <!-- ========================================== -->
+            <!-- PHASE 3 PANEL: TEAM VOTING & MATCH WINNER  -->
+            <!-- ========================================== -->
+            <div id="voting-stage-panel" class="hidden hex-panel rounded-3xl p-4 sm:p-6 border-[#0AC8B9]/60 space-y-5">
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-[#C89B3C]/25">
+                <div>
+                  <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#0AC8B9]/15 border border-[#0AC8B9]/40 text-[#0AC8B9] text-[11px] font-bold mb-1">
+                    <i class="fa-solid fa-check-to-slot"></i> 赛后指认阶段 · 暗投抓内鬼
+                  </div>
+                  <h3 class="text-base sm:text-lg font-black text-[#F0E6D2]">请从同队队友中投出最可疑的「海克斯卧底」</h3>
+                  <p class="text-xs text-[#A09B8C] mt-0.5">不能投自己；提交前票型保密，全员揭晓时将同步公开投票详情并自动结算积分</p>
+                </div>
+                <div class="px-3.5 py-2 rounded-xl bg-[#010A13] border border-[#C89B3C]/40 text-right shrink-0">
+                  <div class="text-[10px] text-[#A09B8C]">当前投票进度</div>
+                  <div id="vote-progress-text" class="text-sm sm:text-base font-black text-[#0AC8B9]">0 / 10 已投</div>
+                </div>
+              </div>
+
+              <!-- Host Only: Select Winning Team of the ARAM Match -->
+              <div id="host-winner-selector-box" class="hidden p-4 rounded-2xl bg-[#040D1A] border border-[#C89B3C]/50 space-y-2.5">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs sm:text-sm font-black text-[#C89B3C] flex items-center gap-1.5">
+                    <i class="fa-solid fa-crown"></i> 房主确认：本局海克斯大乱斗哪一方获胜？
+                  </span>
+                  <span class="text-[11px] text-[#A09B8C]">（用于自动计算胜场分与卧底任务成败）</span>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                  <button type="button" id="btn-select-winner-blue" class="py-3 px-4 rounded-xl border-2 border-[#0BC6E3]/40 bg-[#0BC6E3]/10 text-[#0BC6E3] font-black text-xs sm:text-sm flex items-center justify-center gap-2 transition">
+                    <i class="fa-solid fa-trophy"></i>
+                    <span>🔵 蓝色方获胜</span>
+                  </button>
+                  <button type="button" id="btn-select-winner-red" class="py-3 px-4 rounded-xl border-2 border-[#E84057]/40 bg-[#E84057]/10 text-[#E84057] font-black text-xs sm:text-sm flex items-center justify-center gap-2 transition">
+                    <i class="fa-solid fa-trophy"></i>
+                    <span>🔴 红色方获胜</span>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Guest Winner Status Notice -->
+              <div id="guest-winner-status-box" class="hidden p-3 rounded-xl bg-[#040D1A] border border-[#785A28]/50 text-xs text-[#A09B8C] flex items-center justify-between">
+                <span>本局胜负结果（由房主确认）：</span>
+                <span id="guest-winner-label" class="font-black text-[#C89B3C]">等待房主选择获胜方...</span>
+              </div>
+
+              <!-- Teammate Vote Candidates Grid -->
+              <div id="vote-candidates-container" class="space-y-2.5">
+                <div class="text-xs font-bold text-[#F0E6D2] flex items-center justify-between">
+                  <span>你的同队队友（点击选择 1 人指认为内鬼）：</span>
+                  <span id="my-vote-status-badge" class="text-[#0AC8B9]">尚未投票</span>
+                </div>
+                <div id="vote-candidates-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <!-- Teammate candidate buttons injected here -->
+                </div>
+              </div>
+
+              <!-- Host Finalize Reveal & Score Settlement Bar -->
+              <div id="host-voting-footer" class="hidden pt-3 border-t border-[#C89B3C]/25 flex flex-col sm:flex-row items-center justify-between gap-3">
+                <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+                  <button type="button" id="btn-auto-bot-votes" class="hidden btn-hex-gold px-3.5 py-2 rounded-xl text-xs font-bold">
+                    <i class="fa-solid fa-robot mr-1 text-[#C89B3C]"></i> AI 自动随机投票
+                  </button>
+                  <button type="button" id="btn-back-to-drawn" class="px-3 py-2 rounded-xl bg-[#091428] border border-[#785A28] text-[#A09B8C] text-xs font-semibold hover:text-[#F0E6D2]">
+                    返回暗牌页
+                  </button>
+                </div>
+
+                <button type="button" id="btn-finalize-reveal" class="w-full sm:w-auto px-6 py-3 rounded-xl bg-gradient-to-r from-[#C89B3C] to-[#9E7625] hover:from-[#DFB454] hover:to-[#B58930] text-[#010A13] font-black text-xs sm:text-sm shadow-lg transition flex items-center justify-center gap-2">
+                  <i class="fa-solid fa-gavel"></i>
+                  <span>揭晓身份并结算本局积分</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- ========================================== -->
+            <!-- PHASE 4 PANEL: ROUND RESULT & SCORE REPORT -->
+            <!-- ========================================== -->
+            <div id="round-report-panel" class="hidden hex-panel rounded-3xl p-4 sm:p-6 border-[#C89B3C] space-y-4">
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-[#C89B3C]/30">
+                <div>
+                  <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#C89B3C]/20 border border-[#C89B3C]/50 text-[#F0E6D2] text-[11px] font-bold mb-1">
+                    <i class="fa-solid fa-scroll text-[#C89B3C]"></i> 第 <span id="report-round-num">1</span> 局结算战报
+                  </div>
+                  <h3 id="report-headline" class="text-base sm:text-lg font-black text-[#F0E6D2]">海克斯内战真相大白！</h3>
+                </div>
+                <div id="report-winner-badge" class="px-3.5 py-1.5 rounded-xl font-black text-xs sm:text-sm border">
+                  🔵 蓝色方获胜
+                </div>
+              </div>
+
+              <!-- Team Vote Tally & Undercover Outcome Summary -->
+              <div id="report-summary-cards" class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <!-- Blue & Red outcome summary cards -->
+              </div>
+
+              <!-- Individual Round Score Breakdown -->
+              <div class="space-y-2">
+                <div class="text-xs font-bold text-[#C89B3C]">本局全员投票与得分明细（已自动计入今晚总积分）：</div>
+                <div id="report-player-breakdown" class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <!-- Per-player breakdown injected here -->
+                </div>
+              </div>
+            </div>
+
+            <!-- TOP SECTION: PERSONAL HEXTECH SECRET AUGMENT CARD (3D FLIP) -->
+            <div id="personal-card-section" class="flex flex-col items-center">
+              <div class="text-center mb-3">
+                <span class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-[#091428] border border-[#C89B3C]/50 text-xs font-semibold text-[#A09B8C]">
+                  <i class="fa-solid fa-user-secret text-[#0AC8B9]"></i>
+                  <span>当前检视召唤师：<strong id="viewing-player-name" class="text-[#F0E6D2]">我</strong></span>
+                </span>
+              </div>
+
+              <!-- 3D Hextech Card Container -->
+              <div class="perspective-1000 w-full max-w-[300px] h-[390px] cursor-pointer select-none group" id="secret-card-wrapper">
+                <div id="secret-card-inner" class="relative w-full h-full transform-style-3d">
+                  
+                  <!-- CARD FRONT (FACE DOWN - HEXTECH SEALED AUGMENT) -->
+                  <div class="backface-hidden absolute inset-0 rounded-3xl bg-gradient-to-b from-[#091428] via-[#040D1A] to-[#010A13] border-2 border-[#C89B3C] glow-hex-cyan p-5 flex flex-col items-center justify-between shadow-2xl overflow-hidden">
+                    <div class="absolute inset-2.5 border border-[#C89B3C]/30 rounded-2xl pointer-events-none"></div>
+
+                    <div class="w-full flex justify-between items-center text-[11px] font-hex-title font-bold tracking-widest text-[#C89B3C]">
+                      <span>HEXTECH AUGMENT</span>
+                      <span>ARAM 5V5</span>
+                    </div>
+
+                    <!-- Center Rotating Arcane Crest SVG -->
+                    <div class="relative flex flex-col items-center text-center my-auto">
+                      <div class="relative w-24 h-24 flex items-center justify-center mb-3.5">
+                        <svg class="absolute inset-0 w-full h-full animate-rune-slow text-[#0AC8B9]/40" viewBox="0 0 120 120" fill="none">
+                          <circle cx="60" cy="60" r="54" stroke="currentColor" stroke-width="1.5" stroke-dasharray="8 4"/>
+                          <polygon points="60,8 105,34 105,86 60,112 15,86 15,34" stroke="#C89B3C" stroke-width="1.5"/>
+                        </svg>
+                        <svg class="absolute inset-3 w-[72px] h-[72px] animate-rune-reverse text-[#C89B3C]/60" viewBox="0 0 100 100" fill="none">
+                          <polygon points="50,6 94,50 50,94 6,50" stroke="currentColor" stroke-width="1.5"/>
+                        </svg>
+                        <div class="w-12 h-12 rounded-2xl rotate-45 bg-gradient-to-br from-[#0AC8B9]/25 to-[#091428] border border-[#0AC8B9] flex items-center justify-center shadow-lg group-hover:scale-110 transition-transform duration-300">
+                          <i class="fa-solid fa-gem text-lg text-[#0AC8B9] -rotate-45"></i>
+                        </div>
+                      </div>
+
+                      <h3 class="text-base sm:text-lg font-black text-[#F0E6D2] tracking-wide mb-1.5">海克斯机密符文牌</h3>
+                      <p class="text-xs text-[#A09B8C] max-w-[210px] leading-relaxed">
+                        防偷窥加密已激活，确认周围队友未看屏幕后，点击翻开你的阵营与身份
+                      </p>
+                    </div>
+
+                    <div class="w-full py-2.5 rounded-xl bg-[#0AC8B9]/15 border border-[#0AC8B9]/50 text-center text-[#0AC8B9] text-xs font-black tracking-widest uppercase group-hover:bg-[#0AC8B9]/25 transition">
+                      <i class="fa-solid fa-hand-pointer mr-1.5"></i> 点击翻开专属符文牌
+                    </div>
+                  </div>
+
+                  <!-- CARD BACK (REVEALED SECRET IDENTITY) -->
+                  <div id="secret-card-back" class="backface-hidden rotate-y-180 absolute inset-0 rounded-3xl bg-gradient-to-b from-[#091428] to-[#010A13] border-2 p-5 flex flex-col items-center justify-between shadow-2xl overflow-hidden">
+                    <div class="absolute inset-2.5 border border-[#C89B3C]/25 rounded-2xl pointer-events-none"></div>
+
+                    <!-- Top Team Banner -->
+                    <div id="card-team-badge" class="w-full py-2 px-4 rounded-xl text-center font-black text-xs sm:text-sm tracking-widest uppercase border">
+                      所属阵营：蓝色方
+                    </div>
+
+                    <!-- Center Role Emblem -->
+                    <div class="flex flex-col items-center text-center my-auto px-2">
+                      <div id="card-role-icon-box" class="w-18 h-18 p-4 rounded-3xl flex items-center justify-center mb-3 border shadow-inner">
+                        <i id="card-role-icon" class="fa-solid fa-shield-halved text-3xl"></i>
+                      </div>
+                      <div class="text-[11px] font-bold uppercase tracking-[0.2em] text-[#C89B3C] mb-1">海克斯秘密契约</div>
+                      <h2 id="card-role-title" class="text-2xl sm:text-3xl font-black tracking-tight mb-2">普通召唤师</h2>
+                      <p id="card-role-desc" class="text-xs text-[#A09B8C] max-w-[225px] leading-relaxed">
+                        全力赢下大乱斗（+1分）并在赛后投出本队卧底（+1分）！
+                      </p>
+                    </div>
+
+                    <!-- Bottom Hide Action -->
+                    <div class="w-full py-2 rounded-xl bg-[#010A13]/90 border border-[#785A28] text-center text-[#A09B8C] text-xs font-semibold">
+                      <i class="fa-solid fa-eye-slash mr-1.5 text-[#C89B3C]"></i> 再次点击扣上符文牌防窥
+                    </div>
+                  </div>
+
+                </div>
+              </div>
+            </div>
+
+            <!-- MIDDLE SECTION: PUBLIC BLUE vs RED TEAM ROSTERS -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-1">
+              
+              <!-- BLUE TEAM PANEL -->
+              <div class="hex-panel rounded-3xl p-4 sm:p-5 glow-hex-blue overflow-hidden">
+                <div class="flex items-center justify-between pb-3 mb-3 border-b border-[#0BC6E3]/25">
+                  <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-xl bg-[#0BC6E3]/15 border border-[#0BC6E3]/50 text-[#0BC6E3] flex items-center justify-center font-black text-sm shadow-inner">
+                      蓝
+                    </div>
+                    <div>
+                      <h3 class="font-black text-sm sm:text-base text-[#0BC6E3] tracking-wide">蓝色方 · BLUE SIDE</h3>
+                      <p class="text-[11px] text-[#A09B8C]">内含 1 名潜伏卧底</p>
+                    </div>
+                  </div>
+                  <span id="blue-team-count" class="px-2.5 py-1 rounded-lg bg-[#0BC6E3]/15 border border-[#0BC6E3]/30 text-[#0BC6E3] text-xs font-bold">5 人</span>
+                </div>
+
+                <div id="blue-team-list" class="space-y-2">
+                  <!-- Blue team summoners rendered here -->
+                </div>
+              </div>
+
+              <!-- RED TEAM PANEL -->
+              <div class="hex-panel rounded-3xl p-4 sm:p-5 glow-hex-red overflow-hidden">
+                <div class="flex items-center justify-between pb-3 mb-3 border-b border-[#E84057]/25">
+                  <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-xl bg-[#E84057]/15 border border-[#E84057]/50 text-[#E84057] flex items-center justify-center font-black text-sm shadow-inner">
+                      红
+                    </div>
+                    <div>
+                      <h3 class="font-black text-sm sm:text-base text-[#E84057] tracking-wide">红色方 · RED SIDE</h3>
+                      <p class="text-[11px] text-[#A09B8C]">内含 1 名潜伏卧底</p>
+                    </div>
+                  </div>
+                  <span id="red-team-count" class="px-2.5 py-1 rounded-lg bg-[#E84057]/15 border border-[#E84057]/30 text-[#E84057] text-xs font-bold">5 人</span>
+                </div>
+
+                <div id="red-team-list" class="space-y-2">
+                  <!-- Red team summoners rendered here -->
+                </div>
+              </div>
+
+            </div>
+
+            <!-- Bench Spectators Notice during Active Match (if any) -->
+            <div id="active-match-bench-box" class="hidden hex-panel rounded-2xl p-3.5 border-[#C89B3C]/30 flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2 text-xs text-[#A09B8C]">
+                <i class="fa-solid fa-chair text-[#C89B3C]"></i>
+                <span>本局替补观战席：</span>
+                <span id="active-match-bench-names" class="text-[#F0E6D2] font-bold"></span>
+              </div>
+            </div>
+
+            <!-- BOTTOM SECTION: HOST POST-GAME CONTROLS -->
+            <div id="host-game-controls" class="hidden hex-panel rounded-2xl p-4 flex flex-col sm:flex-row items-center justify-between gap-3">
+              <div class="text-center sm:text-left">
+                <h4 class="text-sm font-bold text-[#F0E6D2] flex items-center justify-center sm:justify-start gap-2">
+                  <i class="fa-solid fa-crown text-[#C89B3C]"></i>
+                  <span>房主海克斯控制台</span>
+                </h4>
+                <p id="host-control-hint" class="text-xs text-[#A09B8C] mt-0.5">大乱斗水晶爆炸后，点击「开启队内投票」指认内鬼</p>
+              </div>
+
+              <div class="flex flex-wrap items-center justify-center gap-2 w-full sm:w-auto">
+                <button id="btn-enter-voting" class="flex-1 sm:flex-initial px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#0AC8B9] to-[#0891B2] hover:from-[#2DD4BF] hover:to-[#06B6D4] text-[#010A13] font-black text-xs sm:text-sm shadow-lg transition flex items-center justify-center gap-1.5">
+                  <i class="fa-solid fa-check-to-slot"></i>
+                  <span>结束对局 · 开启投票</span>
+                </button>
+
+                <button id="btn-reshuffle" class="btn-hex-cyan flex-1 sm:flex-initial px-3.5 py-2.5 rounded-xl font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5">
+                  <i class="fa-solid fa-rotate"></i>
+                  <span>原阵容重抽暗牌</span>
+                </button>
+
+                <button id="btn-back-lobby" class="btn-hex-gold px-3.5 py-2.5 rounded-xl font-semibold text-xs sm:text-sm">
+                  返回选边大厅 (下一局)
+                </button>
+              </div>
+            </div>
+
+            <!-- GUEST REVEAL STATUS BANNER -->
+            <div id="guest-game-footer" class="hidden text-center py-1">
+              <p id="guest-status-text" class="text-xs text-[#A09B8C]">
+                <i class="fa-solid fa-lock text-[#0AC8B9] mr-1"></i> 海克斯暗牌已加密锁定，打完大乱斗后等待房主开启队内投票
+              </p>
+            </div>
+
+          </div>
+
+          <!-- ======================================================== -->
+          <!-- NIGHT-LONG CUMULATIVE LEADERBOARD & SCORING RULES PANEL  -->
+          <!-- ======================================================== -->
+          <div class="hex-panel rounded-3xl p-4 sm:p-5 border-[#C89B3C]/45 space-y-3.5">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2.5 border-b border-[#C89B3C]/25">
+              <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-xl bg-[#C89B3C]/15 border border-[#C89B3C]/50 text-[#C89B3C] flex items-center justify-center text-base">
+                  <i class="fa-solid fa-ranking-star"></i>
+                </div>
+                <div>
+                  <h3 class="text-sm sm:text-base font-black text-[#F0E6D2] flex items-center gap-2">
+                    <span>今晚累计积分排行榜</span>
+                    <span id="leaderboard-rounds-badge" class="px-2 py-0.5 rounded-full bg-[#C89B3C]/15 border border-[#C89B3C]/40 text-[#C89B3C] text-[10px] font-bold">
+                      已结算 0 局
+                    </span>
+                  </h3>
+                  <p class="text-[11px] text-[#A09B8C]">房间存续期间多局自动累加，换队或断线重连均保留总分</p>
+                </div>
+              </div>
+
+              <div class="flex items-center gap-2 self-end sm:self-center">
+                <button type="button" id="btn-toggle-rules" class="px-3 py-1.5 rounded-xl bg-[#091428] hover:bg-[#132647] border border-[#0AC8B9]/40 text-[#0AC8B9] text-xs font-bold transition">
+                  <i class="fa-solid fa-scale-balanced mr-1"></i>计分规则
+                </button>
+                <button type="button" id="btn-reset-scores" class="hidden px-3 py-1.5 rounded-xl bg-[#091428] hover:bg-[#E84057]/20 border border-[#785A28] hover:border-[#E84057] text-[#A09B8C] hover:text-[#E84057] text-xs font-bold transition">
+                  清零总分
+                </button>
+              </div>
+            </div>
+
+            <!-- Collapsible Fair Scoring Rules Box -->
+            <div id="scoring-rules-box" class="hidden p-3.5 rounded-2xl bg-[#040D1A] border border-[#0AC8B9]/35 text-xs text-[#A09B8C] space-y-1.5 leading-relaxed">
+              <div class="font-bold text-[#F0E6D2] mb-1">⚖️ 海克斯卧底公平积分铁律：</div>
+              <p>• <span class="text-[#0AC8B9] font-bold">普通召唤师</span>：本队赢下大乱斗 <strong class="text-[#F0E6D2]">+1 分</strong>；投票指认出本队真实卧底 <strong class="text-[#F0E6D2]">+1 分</strong>（单局最高 +2 分）。</p>
+              <p>• <span class="text-[#E84057] font-bold">潜伏卧底（任务成功·本队输掉比赛）</span>：未被投成最高票（含平票第一）<strong class="text-[#F0E6D2]">+2 分</strong>；若获得 <strong class="text-[#C89B3C]">0 票</strong> 完美隐身，直接 <strong class="text-[#C89B3C]">+4 分</strong>！</p>
+              <p>• <span class="text-[#A09B8C] font-bold">潜伏卧底（任务失败·本队赢下比赛）</span>：得 <strong class="text-[#F0E6D2]">0 分</strong>（不拿胜场分，也不倒扣分，防止明送毁游戏）。</p>
+            </div>
+
+            <!-- Leaderboard Rankings Grid -->
+            <div id="cumulative-leaderboard-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <!-- Leaderboard entries rendered dynamically -->
+            </div>
+          </div>
+
+        </div>
+
+        <!-- ========================================== -->
+        <!-- RIGHT COLUMN: HEXTECH TACTICAL CHAT ROOM   -->
+        <!-- (Desktop Sidebar / Mobile Bottom Drawer)   -->
+        <!-- ========================================== -->
+        <aside id="chat-drawer-wrapper" class="lg:col-span-4 fixed lg:sticky bottom-0 left-0 right-0 lg:top-[76px] z-40 lg:z-20 px-2.5 pb-2.5 pt-0 lg:p-0 pointer-events-none lg:pointer-events-auto max-w-full">
+          <div id="chat-panel" class="hex-panel rounded-2xl lg:rounded-3xl shadow-2xl overflow-hidden flex flex-col pointer-events-auto transition-all duration-300 border-[#C89B3C]/60 w-full">
+            
+            <!-- Chat Header (Clickable on Mobile to Expand/Collapse) -->
+            <div id="chat-header-bar" class="px-3.5 py-2.5 sm:px-4 sm:py-3 bg-[#091428]/95 border-b border-[#C89B3C]/30 flex items-center justify-between cursor-pointer lg:cursor-default select-none">
+              <div class="flex items-center gap-2.5 min-w-0 flex-1">
+                <div class="w-8 h-8 rounded-lg bg-[#0AC8B9]/15 border border-[#0AC8B9]/45 text-[#0AC8B9] flex items-center justify-center shrink-0 relative">
+                  <i class="fa-solid fa-comments text-sm"></i>
+                  <span id="chat-unread-dot" class="hidden absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-[#E84057] ring-2 ring-[#091428]"></span>
+                </div>
+                <div class="min-w-0 flex-1">
+                  <div class="flex items-center gap-2">
+                    <h3 class="text-xs sm:text-sm font-black text-[#F0E6D2] tracking-wide">嚎哭深渊战术公屏</h3>
+                    <span id="chat-unread-badge" class="hidden px-1.5 py-0.2 rounded-full bg-[#E84057] text-white text-[10px] font-black">0</span>
+                  </div>
+                  <!-- Mobile Collapsed Latest Message Preview -->
+                  <p id="chat-mobile-preview" class="lg:hidden text-[11px] text-[#A09B8C] truncate">
+                    点击展开全员实时聊天 & 快捷短语...
+                  </p>
+                </div>
+              </div>
+
+              <!-- Mobile Expand/Collapse Chevron -->
+              <button type="button" id="btn-toggle-chat-mobile" class="lg:hidden w-8 h-8 rounded-lg bg-[#010A13] border border-[#785A28]/60 text-[#C89B3C] flex items-center justify-center text-xs shrink-0 ml-2">
+                <i id="chat-chevron-icon" class="fa-solid fa-chevron-up transition-transform duration-300"></i>
+              </button>
+            </div>
+
+            <!-- Collapsible Body -->
+            <div id="chat-collapsible-body" class="hidden lg:flex flex-col h-[310px] lg:h-[620px] bg-[#010A13]/90 w-full">
+              
+              <!-- Messages List -->
+              <div id="chat-messages-list" class="flex-1 overflow-y-auto p-3 sm:p-3.5 space-y-2.5 text-xs sm:text-sm">
+                <!-- Messages dynamically injected here -->
+              </div>
+
+              <!-- Custom 6 Quick Banter Phrases Bar -->
+              <div class="px-2.5 pt-2 pb-1.5 border-t border-[#C89B3C]/20 bg-[#040D1A]/95 w-full overflow-hidden">
+                <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5" id="quick-phrases-bar">
+                  <button type="button" data-phrase="常规海克斯啊" class="btn-quick-phrase shrink-0 px-2.5 py-1 rounded-lg bg-[#091428] hover:bg-[#13284A] border border-[#0AC8B9]/35 text-[#0AC8B9] text-[11px] font-semibold transition">
+                    常规海克斯啊
+                  </button>
+                  <button type="button" data-phrase="你是不是刷负了" class="btn-quick-phrase shrink-0 px-2.5 py-1 rounded-lg bg-[#091428] hover:bg-[#2B0E18] border border-[#E84057]/40 text-[#E84057] text-[11px] font-semibold transition">
+                    你是不是刷负了
+                  </button>
+                  <button type="button" data-phrase="这把我真没问题吧" class="btn-quick-phrase shrink-0 px-2.5 py-1 rounded-lg bg-[#091428] hover:bg-[#13284A] border border-[#0AC8B9]/35 text-[#F0E6D2] text-[11px] font-semibold transition">
+                    这把我真没问题吧
+                  </button>
+                  <button type="button" data-phrase="又抱大腿" class="btn-quick-phrase shrink-0 px-2.5 py-1 rounded-lg bg-[#091428] hover:bg-[#1E2418] border border-[#C89B3C]/40 text-[#C89B3C] text-[11px] font-semibold transition">
+                    又抱大腿
+                  </button>
+                  <button type="button" data-phrase="你有点饼" class="btn-quick-phrase shrink-0 px-2.5 py-1 rounded-lg bg-[#091428] hover:bg-[#2B0E18] border border-[#E84057]/40 text-[#F0E6D2] text-[11px] font-semibold transition">
+                    你有点饼
+                  </button>
+                  <button type="button" data-phrase="操作的魅力" class="btn-quick-phrase shrink-0 px-2.5 py-1 rounded-lg bg-[#091428] hover:bg-[#1E2418] border border-[#C89B3C]/40 text-[#0AC8B9] text-[11px] font-semibold transition">
+                    操作的魅力
+                  </button>
+                </div>
+              </div>
+
+              <!-- Mobile-Safe Chat Input Form (16px font + guaranteed visible Send button) -->
+              <form id="chat-input-form" class="p-2 bg-[#040D1A] border-t border-[#C89B3C]/30 flex items-center gap-2 w-full">
+                <input type="text" id="chat-input-box" maxlength="120" enterkeyhint="send" placeholder="发战术公屏..." autocomplete="off"
+                  class="flex-1 min-w-0 px-3 py-2 bg-[#010A13] border border-[#785A28] focus:border-[#0AC8B9] rounded-xl text-[#F0E6D2] placeholder-[#5B5A56] outline-none transition" />
+                <button type="submit" id="btn-chat-send" class="btn-hex-cyan px-3.5 py-2.5 rounded-xl font-black text-xs sm:text-sm shrink-0 flex items-center justify-center gap-1 whitespace-nowrap">
+                  <i class="fa-solid fa-paper-plane"></i>
+                  <span>发送</span>
+                </button>
+              </form>
+            </div>
+
+          </div>
+        </aside>
+
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="border-t border-[#C89B3C]/20 py-4 text-center text-[11px] text-[#5B5A56]">
+    嚎哭深渊 · 海克斯大乱斗 5v5 卧底内战系统 · 自由选边换位 & 队内暗投积分版
+  </footer>
+
+  <!-- PeerJS, 5v5 Custom Seating, Voting, Cumulative Leaderboard & Tactical Chat Engine -->
+  <script>
+    // ==========================================
+    // 1. PROCEDURAL HEXTECH SOUND SYNTHESIZER
+    // ==========================================
+    class HextechAudio {
+      constructor() {
+        this.ctx = null;
+        this.muted = false;
+      }
+
+      init() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) this.ctx = new AudioCtx();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+      }
+
+      playClick() {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(920, now);
+        osc.frequency.exponentialRampToValueAtTime(340, now + 0.06);
+        gain.gain.setValueAtTime(0.12, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.065);
+      }
+
+      playSeatMove() {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(440, now);
+        osc.frequency.exponentialRampToValueAtTime(660, now + 0.08);
+        gain.gain.setValueAtTime(0.09, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.085);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.09);
+      }
+
+      playChatPop() {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(680, now);
+        osc.frequency.exponentialRampToValueAtTime(880, now + 0.07);
+        gain.gain.setValueAtTime(0.06, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.075);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.08);
+      }
+
+      playCardFlip(isUndercover = false) {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc1 = this.ctx.createOscillator();
+        const osc2 = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+
+        if (isUndercover) {
+          osc1.type = 'sawtooth';
+          osc2.type = 'sine';
+          osc1.frequency.setValueAtTime(220, now);
+          osc1.frequency.exponentialRampToValueAtTime(165, now + 0.45);
+          osc2.frequency.setValueAtTime(311.13, now);
+          osc2.frequency.exponentialRampToValueAtTime(233.08, now + 0.45);
+        } else {
+          osc1.type = 'sine';
+          osc2.type = 'triangle';
+          osc1.frequency.setValueAtTime(523.25, now);
+          osc1.frequency.exponentialRampToValueAtTime(783.99, now + 0.28);
+          osc2.frequency.setValueAtTime(1046.5, now + 0.05);
+        }
+
+        gain.gain.setValueAtTime(0.14, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.48);
+
+        osc1.connect(gain);
+        osc2.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc1.start(now);
+        osc2.start(now);
+        osc1.stop(now + 0.5);
+        osc2.stop(now + 0.5);
+      }
+
+      playDraftStart() {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const notes = [261.63, 329.63, 392.00, 523.25];
+        notes.forEach((freq, i) => {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(freq, now + i * 0.07);
+          gain.gain.setValueAtTime(0.15, now + i * 0.07);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.07 + 0.45);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now + i * 0.07);
+          osc.stop(now + i * 0.07 + 0.48);
+        });
+      }
+    }
+
+    const sfx = new HextechAudio();
+
+    // ==========================================
+    // 2. ZERO-CONFIG PEERJS P2P MULTIPLAYER ENGINE
+    // ==========================================
+    const PEER_PREFIX = 'lol-hextech-aram-';
+    const STORAGE_NICK_KEY = 'hextech_aram_nickname';
+    const STORAGE_SCORES_BACKUP_KEY = 'hextech_aram_night_scores_v1';
+    const ICE_CONFIG = {
+      iceServers: [
+        { urls: 'stun:stun.l.google.com:19302' },
+        { urls: 'stun:stun1.l.google.com:19302' },
+        { urls: 'stun:stun2.l.google.com:19302' },
+        { urls: 'stun:global.stun.twilio.com:3478' }
+      ]
+    };
+
+    const connDot = document.getElementById('connection-dot');
+    const connText = document.getElementById('connection-text');
+    const connTextMobile = document.getElementById('connection-text-mobile');
+
+    function setConnectionStatus(status, text, mobileText = null) {
+      if (status === 'ready') {
+        connDot.className = 'w-2 h-2 rounded-full bg-[#0AC8B9] shadow-[0_0_8px_#0AC8B9]';
+      } else if (status === 'connecting') {
+        connDot.className = 'w-2 h-2 rounded-full bg-amber-400 animate-pulse';
+      } else {
+        connDot.className = 'w-2 h-2 rounded-full bg-[#E84057]';
+      }
+      connText.textContent = text;
+      connTextMobile.textContent = mobileText || text;
+    }
+
+    function generateClientId() {
+      if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+      return 'summoner-' + Math.random().toString(36).substring(2, 11) + Date.now().toString(36);
+    }
+
+    let localPlayerId = sessionStorage.getItem('hextech_summoner_id');
+    if (!localPlayerId) {
+      localPlayerId = generateClientId();
+      sessionStorage.setItem('hextech_summoner_id', localPlayerId);
+    }
+
+    function getSavedNickname() {
+      try {
+        return (localStorage.getItem(STORAGE_NICK_KEY) || '').trim();
+      } catch (e) {
+        return '';
+      }
+    }
+
+    function saveNickname(name) {
+      try {
+        if (name) localStorage.setItem(STORAGE_NICK_KEY, name.trim().slice(0, 16));
+      } catch (e) {}
+    }
+
+    // Host LocalStorage Backup for Night-Long Cumulative Scores
+    function saveHostScoresBackup(roomCode, scoresObj, roundCount) {
+      try {
+        const payload = {
+          roomCode,
+          scores: scoresObj || {},
+          roundCount: roundCount || 0,
+          updatedAt: Date.now()
+        };
+        localStorage.setItem(STORAGE_SCORES_BACKUP_KEY, JSON.stringify(payload));
+      } catch (e) {}
+    }
+
+    function loadHostScoresBackup() {
+      try {
+        const raw = localStorage.getItem(STORAGE_SCORES_BACKUP_KEY);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        // Valid within 12 hours (one gaming night)
+        if (parsed && Date.now() - parsed.updatedAt < 12 * 3600 * 1000) {
+          return parsed;
+        }
+      } catch (e) {}
+      return null;
+    }
+
+    // ==========================================
+    // 3. SEAT HELPER FUNCTIONS (5 BLUE, 5 RED, 4 BENCH)
+    // ==========================================
+    const BLUE_SEATS = ['blue-0', 'blue-1', 'blue-2', 'blue-3', 'blue-4'];
+    const RED_SEATS = ['red-0', 'red-1', 'red-2', 'red-3', 'red-4'];
+    const BENCH_SEATS = ['bench-0', 'bench-1', 'bench-2', 'bench-3'];
+    const ALL_SEATS = [...BLUE_SEATS, ...RED_SEATS, ...BENCH_SEATS];
+
+    function parseSeatKey(seatKey) {
+      if (!seatKey) return { zone: 'bench', index: 0 };
+      const [zone, idxStr] = seatKey.split('-');
+      return { zone, index: parseInt(idxStr, 10) || 0 };
+    }
+
+    function formatSeatLabel(seatKey) {
+      const { zone, index } = parseSeatKey(seatKey);
+      if (zone === 'blue') return `蓝色方 ${index + 1}号位`;
+      if (zone === 'red') return `红色方 ${index + 1}号位`;
+      return `板凳席 ${index + 1}号位`;
+    }
+
+    function findFirstAvailableSeat(playersList) {
+      const occupied = new Set(playersList.map(p => p.seat));
+      const freeBlue = BLUE_SEATS.filter(s => !occupied.has(s));
+      const freeRed = RED_SEATS.filter(s => !occupied.has(s));
+
+      const blueCount = 5 - freeBlue.length;
+      const redCount = 5 - freeRed.length;
+
+      if (freeBlue.length > 0 || freeRed.length > 0) {
+        if (blueCount <= redCount && freeBlue.length > 0) return freeBlue[0];
+        if (freeRed.length > 0) return freeRed[0];
+        if (freeBlue.length > 0) return freeBlue[0];
+      }
+
+      const freeBench = BENCH_SEATS.filter(s => !occupied.has(s));
+      if (freeBench.length > 0) return freeBench[0];
+
+      return null;
+    }
+
+    function findFirstBenchSeat(playersList) {
+      const occupied = new Set(playersList.map(p => p.seat));
+      return BENCH_SEATS.find(s => !occupied.has(s)) || null;
+    }
+
+    // ==========================================
+    // 4. APPLICATION STATE & ARAM BOT POOL
+    // ==========================================
+    const state = {
+      isLocalMode: false,
+      isHost: false,
+      roomCode: null,
+      peer: null,
+      hostConn: null,
+      guestConns: new Map(),
+      heartbeatTimer: null,
+      roomData: null,
+      mySecretRole: null,
+      viewingPlayerId: null,
+      isCardFlipped: false,
+      isConnecting: false,
+      // Chat State
+      messages: [],
+      isMobileChatOpen: false,
+      unreadCount: 0,
+      // Modal State
+      nickModalMode: 'join',
+      pendingInviteCode: null
+    };
+
+    const ARAM_BOT_NAMES = [
+      '极地大乱斗之王',
+      '雪球必中亚索',
+      '魄罗饲养员',
+      '深渊送头艺术家',
+      '海克斯科技天才',
+      '草丛伦本伦',
+      '狂徒铠甲信徒',
+      '泉水指挥官',
+      '闪现撞墙大师',
+      '五杀终结者'
+    ];
+
+    // ==========================================
+    // 5. UI UTILITIES (TOAST, MODALS, CLIPBOARD)
+    // ==========================================
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const styles = {
+        info: 'bg-[#091428]/95 border-[#C89B3C]/60 text-[#F0E6D2]',
+        success: 'bg-[#052633]/95 border-[#0AC8B9] text-[#E6FFFA]',
+        error: 'bg-[#2B0912]/95 border-[#E84057] text-[#FFE4E6]'
+      };
+      const icons = {
+        info: 'fa-gem text-[#C89B3C]',
+        success: 'fa-circle-check text-[#0AC8B9]',
+        error: 'fa-triangle-exclamation text-[#E84057]'
+      };
+
+      toast.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-xl border shadow-2xl backdrop-blur-md text-xs sm:text-sm font-semibold transition-all duration-300 transform translate-y-0 opacity-100 ${styles[type] || styles.info}`;
+      toast.innerHTML = `<i class="fa-solid ${icons[type] || icons.info}"></i><span>${escapeHTML(message)}</span>`;
+      container.appendChild(toast);
+
+      setTimeout(() => {
+        toast.classList.add('opacity-0', '-translate-y-2');
+        setTimeout(() => toast.remove(), 300);
+      }, 3200);
+    }
+
+    function showConfirmModal(title, message, onConfirm) {
+      const modal = document.getElementById('custom-modal');
+      document.getElementById('modal-title').textContent = title;
+      document.getElementById('modal-message').textContent = message;
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+
+      const btnConfirm = document.getElementById('modal-confirm');
+      const btnCancel = document.getElementById('modal-cancel');
+
+      const cleanup = () => {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+        btnConfirm.onclick = null;
+        btnCancel.onclick = null;
+      };
+
+      btnConfirm.onclick = () => {
+        sfx.playClick();
+        cleanup();
+        onConfirm();
+      };
+      btnCancel.onclick = () => {
+        sfx.playClick();
+        cleanup();
+      };
+    }
+
+    function openNicknameModal(mode, inviteCode = null) {
+      state.nickModalMode = mode;
+      state.pendingInviteCode = inviteCode;
+
+      const modal = document.getElementById('nickname-modal');
+      const iconEl = document.getElementById('nick-modal-icon');
+      const badgeEl = document.getElementById('nick-modal-badge');
+      const titleEl = document.getElementById('nick-modal-title');
+      const subtitleEl = document.getElementById('nick-modal-subtitle');
+      const inputEl = document.getElementById('modal-nickname-input');
+      const btnTextEl = document.getElementById('btn-nick-modal-text');
+      const cancelBtn = document.getElementById('btn-nick-modal-cancel');
+
+      if (mode === 'join') {
+        iconEl.className = 'fa-solid fa-bolt text-2xl text-[#0AC8B9]';
+        badgeEl.textContent = `邀请房间号：${inviteCode}`;
+        titleEl.textContent = '海克斯快速入座';
+        subtitleEl.textContent = '输入你的召唤师游戏 ID，按回车直接进入内战房间';
+        btnTextEl.textContent = '立即进入房间';
+        cancelBtn.textContent = '返回首页';
+        inputEl.value = getSavedNickname();
+      } else {
+        iconEl.className = 'fa-solid fa-pen-nib text-2xl text-[#C89B3C]';
+        badgeEl.textContent = `房间号：${state.roomCode || 'ARAM'}`;
+        titleEl.textContent = '修改召唤师名称';
+        subtitleEl.textContent = '修改后全员大厅与积分榜将同步更新你的游戏 ID';
+        btnTextEl.textContent = '确认修改';
+        cancelBtn.textContent = '取消';
+        const me = state.roomData?.players.find(p => p.id === localPlayerId);
+        inputEl.value = me ? me.name : getSavedNickname();
+      }
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      setTimeout(() => inputEl.focus(), 80);
+    }
+
+    function closeNicknameModal() {
+      const modal = document.getElementById('nickname-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function handleNicknameModalSubmit() {
+      const inputEl = document.getElementById('modal-nickname-input');
+      const name = inputEl.value.trim();
+      if (!name) {
+        showToast('请输入你的召唤师游戏 ID！', 'error');
+        inputEl.focus();
+        return;
+      }
+
+      saveNickname(name);
+      document.getElementById('input-nickname').value = name;
+      closeNicknameModal();
+
+      if (state.nickModalMode === 'join' && state.pendingInviteCode) {
+        joinRoom(state.pendingInviteCode, name);
+      } else if (state.nickModalMode === 'rename') {
+        updateMyNicknameInRoom(name);
+      }
+    }
+
+    function copyToClipboard(text, successMsg) {
+      sfx.playClick();
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        document.execCommand('copy');
+        showToast(successMsg, 'success');
+      } catch (e) {
+        showToast('复制失败，请手动选中复制', 'error');
+      }
+      document.body.removeChild(textarea);
+    }
+
+    function escapeHTML(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function generateRoomCode() {
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      let code = '';
+      for (let i = 0; i < 4; i++) {
+        code += chars.charAt(Math.floor(Math.random() * chars.length));
+      }
+      return code;
+    }
+
+    function formatTimeNow() {
+      const now = new Date();
+      return `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+    }
+
+    // ==========================================
+    // 6. SHUFFLE, ROLE DRAW, VOTING & FAIR SCORING ENGINE
+    // ==========================================
+    function shuffleArray(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function performRandomSeatingShuffle(playersList) {
+      const shuffled = shuffleArray(playersList);
+      const activePool = shuffled.slice(0, 10);
+      const overflowPool = shuffled.slice(10, 14);
+
+      const half = Math.ceil(activePool.length / 2);
+      const blueSlice = activePool.slice(0, half);
+      const redSlice = activePool.slice(half);
+
+      const newSeatMap = new Map();
+      blueSlice.forEach((p, idx) => newSeatMap.set(p.id, `blue-${idx}`));
+      redSlice.forEach((p, idx) => newSeatMap.set(p.id, `red-${idx}`));
+      overflowPool.forEach((p, idx) => newSeatMap.set(p.id, `bench-${idx}`));
+
+      return playersList.map(p => ({
+        ...p,
+        seat: newSeatMap.get(p.id) || p.seat,
+        team: null,
+        role: null
+      }));
+    }
+
+    function performRoleDrawOnCurrentTeams(playersList) {
+      const bluePlayers = playersList.filter(p => parseSeatKey(p.seat).zone === 'blue');
+      const redPlayers = playersList.filter(p => parseSeatKey(p.seat).zone === 'red');
+
+      const blueUndercoverIdx = bluePlayers.length > 0 ? Math.floor(Math.random() * bluePlayers.length) : -1;
+      const redUndercoverIdx = redPlayers.length > 0 ? Math.floor(Math.random() * redPlayers.length) : -1;
+
+      const blueUndercoverId = blueUndercoverIdx >= 0 ? bluePlayers[blueUndercoverIdx].id : null;
+      const redUndercoverId = redUndercoverIdx >= 0 ? redPlayers[redUndercoverIdx].id : null;
+
+      return playersList.map(p => {
+        const { zone } = parseSeatKey(p.seat);
+        if (zone === 'blue') {
+          return {
+            ...p,
+            team: 'blue',
+            role: p.id === blueUndercoverId ? 'undercover' : 'normal'
+          };
+        }
+        if (zone === 'red') {
+          return {
+            ...p,
+            team: 'red',
+            role: p.id === redUndercoverId ? 'undercover' : 'normal'
+          };
+        }
+        return {
+          ...p,
+          team: 'bench',
+          role: 'spectator'
+        };
+      });
+    }
+
+    /**
+     * Settles round votes & computes fair points:
+     * - Normal Summoner:
+     *   +1 if team won the match
+     *   +1 if voted for their team's true Undercover
+     * - Undercover:
+     *   If team LOST the match:
+     *     +4 if received 0 votes
+     *     +2 if NOT the sole highest vote-getter (ties count as escaping!)
+     *     0 if sole highest vote-getter (caught)
+     *   If team WON the match:
+     *     0 pts (no win bonus, no penalty)
+     */
+    function calculateRoundSettlement(room) {
+      const players = room.players;
+      const votes = room.votes || {};
+      const winningTeam = room.winningTeam; // 'blue' | 'red'
+
+      const activePlayers = players.filter(p => p.team === 'blue' || p.team === 'red');
+      const voteCounts = {};
+      activePlayers.forEach(p => { voteCounts[p.id] = 0; });
+
+      // Count votes within each team
+      activePlayers.forEach(voter => {
+        const targetId = votes[voter.id];
+        if (targetId && voteCounts.hasOwnProperty(targetId)) {
+          voteCounts[targetId]++;
+        }
+      });
+
+      const analyzeTeam = (teamKey) => {
+        const members = players.filter(p => p.team === teamKey);
+        const undercover = members.find(p => p.role === 'undercover') || null;
+        let maxVotes = 0;
+        members.forEach(m => {
+          const v = voteCounts[m.id] || 0;
+          if (v > maxVotes) maxVotes = v;
+        });
+
+        const topVotedMembers = maxVotes > 0
+          ? members.filter(m => (voteCounts[m.id] || 0) === maxVotes)
+          : [];
+
+        const isTeamWin = winningTeam === teamKey;
+        let undercoverStatus = 'none';
+        let undercoverDelta = 0;
+
+        if (undercover) {
+          const ucVotes = voteCounts[undercover.id] || 0;
+          const isSoleTopVoted = maxVotes > 0 && topVotedMembers.length === 1 && topVotedMembers[0].id === undercover.id;
+
+          if (isTeamWin) {
+            undercoverStatus = 'team_won_fail';
+            undercoverDelta = 0;
+          } else if (ucVotes === 0) {
+            undercoverStatus = 'zero_vote_god';
+            undercoverDelta = 4;
+          } else if (!isSoleTopVoted) {
+            undercoverStatus = 'escaped';
+            undercoverDelta = 2;
+          } else {
+            undercoverStatus = 'caught';
+            undercoverDelta = 0;
+          }
+        }
+
+        return {
+          teamKey,
+          members,
+          undercover,
+          maxVotes,
+          topVotedNames: topVotedMembers.map(m => m.name),
+          isTeamWin,
+          undercoverStatus,
+          undercoverDelta
+        };
+      };
+
+      const blueSummary = analyzeTeam('blue');
+      const redSummary = analyzeTeam('red');
+      const teamSummaries = { blue: blueSummary, red: redSummary };
+
+      const breakdown = activePlayers.map(p => {
+        const summary = teamSummaries[p.team];
+        const votedTargetId = votes[p.id] || null;
+        const votedTarget = votedTargetId ? players.find(x => x.id === votedTargetId) : null;
+        const votesReceived = voteCounts[p.id] || 0;
+
+        let delta = 0;
+        const reasons = [];
+
+        if (p.role === 'undercover') {
+          delta = summary.undercoverDelta;
+          if (summary.undercoverStatus === 'team_won_fail') {
+            reasons.push('本队获胜任务失败 (0分)');
+          } else if (summary.undercoverStatus === 'zero_vote_god') {
+            reasons.push('败局0票完美隐身 (+4分)');
+          } else if (summary.undercoverStatus === 'escaped') {
+            reasons.push('败局未被投出/平票逃脱 (+2分)');
+          } else {
+            reasons.push('被队友最高票抓出 (0分)');
+          }
+        } else {
+          if (summary.isTeamWin) {
+            delta += 1;
+            reasons.push('队伍获胜 (+1)');
+          }
+          if (summary.undercover && votedTargetId === summary.undercover.id) {
+            delta += 1;
+            reasons.push('抓出卧底 (+1)');
+          }
+          if (reasons.length === 0) {
+            reasons.push('未获胜且未投中 (0分)');
+          }
+        }
+
+        return {
+          playerId: p.id,
+          name: p.name,
+          team: p.team,
+          role: p.role,
+          votedTargetName: votedTarget ? votedTarget.name : '弃票',
+          votesReceived,
+          delta,
+          reasons
+        };
+      });
+
+      return {
+        winningTeam,
+        blueSummary,
+        redSummary,
+        breakdown
+      };
+    }
+
+    // ==========================================
+    // 7. TACTICAL CHAT ENGINE
+    // ==========================================
+    function appendChatMessage(msgObj) {
+      if (!msgObj || !msgObj.id) return;
+      if (state.messages.some(m => m.id === msgObj.id)) return;
+
+      state.messages.push(msgObj);
+      if (state.messages.length > 120) {
+        state.messages = state.messages.slice(-120);
+      }
+
+      if (msgObj.senderId !== localPlayerId && msgObj.type === 'user') {
+        sfx.playChatPop();
+      }
+
+      const isDesktop = window.innerWidth >= 1024;
+      if (!isDesktop && !state.isMobileChatOpen && msgObj.senderId !== localPlayerId) {
+        state.unreadCount++;
+      }
+
+      renderChatMessages();
+    }
+
+    function hostBroadcastSystemMessage(text) {
+      if (!state.isHost) return;
+      const sysMsg = {
+        id: 'sys-' + generateClientId(),
+        type: 'system',
+        senderId: 'SYSTEM',
+        senderName: '海克斯系统',
+        text,
+        time: formatTimeNow()
+      };
+      appendChatMessage(sysMsg);
+      if (!state.isLocalMode) {
+        state.guestConns.forEach(conn => {
+          if (conn && conn.open) {
+            conn.send({ type: 'CHAT_BROADCAST', message: sysMsg });
+          }
+        });
+      }
+    }
+
+    function sendUserChatMessage(rawText) {
+      const text = (rawText || '').trim().slice(0, 120);
+      if (!text || !state.roomData) return;
+
+      const me = state.roomData.players.find(p => p.id === localPlayerId);
+      const myName = me ? me.name : (getSavedNickname() || '召唤师');
+
+      const chatMsg = {
+        id: 'msg-' + generateClientId(),
+        type: 'user',
+        senderId: localPlayerId,
+        senderName: myName,
+        text,
+        time: formatTimeNow()
+      };
+
+      if (state.isLocalMode) {
+        appendChatMessage(chatMsg);
+        return;
+      }
+
+      if (state.isHost) {
+        appendChatMessage(chatMsg);
+        state.guestConns.forEach(conn => {
+          if (conn && conn.open) {
+            conn.send({ type: 'CHAT_BROADCAST', message: chatMsg });
+          }
+        });
+      } else if (state.hostConn && state.hostConn.open) {
+        appendChatMessage(chatMsg);
+        state.hostConn.send({ type: 'CHAT_SEND', message: chatMsg });
+      }
+    }
+
+    function renderChatMessages() {
+      const listEl = document.getElementById('chat-messages-list');
+      const previewEl = document.getElementById('chat-mobile-preview');
+      const unreadDot = document.getElementById('chat-unread-dot');
+      const unreadBadge = document.getElementById('chat-unread-badge');
+
+      if (!listEl) return;
+      listEl.innerHTML = '';
+
+      if (state.messages.length === 0) {
+        listEl.innerHTML = `
+          <div class="text-center text-[#5B5A56] text-xs py-8">
+            <i class="fa-solid fa-wand-sparkles text-[#C89B3C]/50 text-lg mb-1.5 block"></i>
+            公屏已就绪，点击下方快捷短语或打字开聊！
+          </div>
+        `;
+      } else {
+        state.messages.forEach(msg => {
+          const item = document.createElement('div');
+          if (msg.type === 'system') {
+            item.className = 'flex justify-center my-1';
+            item.innerHTML = `
+              <span class="px-2.5 py-1 rounded-full bg-[#091428]/90 border border-[#C89B3C]/25 text-[#A09B8C] text-[11px] text-center">
+                <i class="fa-solid fa-gem text-[#0AC8B9] mr-1 text-[9px]"></i>${escapeHTML(msg.text)}
+              </span>
+            `;
+          } else {
+            const isMe = msg.senderId === localPlayerId;
+            const playerObj = state.roomData?.players.find(p => p.id === msg.senderId);
+            const zone = playerObj ? parseSeatKey(playerObj.seat).zone : null;
+            const nameColor = zone === 'blue'
+              ? 'text-[#0BC6E3]'
+              : zone === 'red'
+                ? 'text-[#E84057]'
+                : 'text-[#C89B3C]';
+
+            item.className = `flex flex-col ${isMe ? 'items-end' : 'items-start'}`;
+            item.innerHTML = `
+              <div class="flex items-center gap-1.5 mb-0.5 px-1">
+                <span class="text-[11px] font-bold ${nameColor}">${escapeHTML(msg.senderName)}</span>
+                <span class="text-[10px] text-[#5B5A56]">${escapeHTML(msg.time || '')}</span>
+              </div>
+              <div class="max-w-[85%] px-3 py-2 rounded-2xl text-xs sm:text-[13px] leading-relaxed break-words ${
+                isMe
+                  ? 'bg-gradient-to-br from-[#094D5C] to-[#063240] border border-[#0AC8B9]/60 text-[#E6FFFA] rounded-tr-sm'
+                  : 'bg-[#091428] border border-[#785A28]/50 text-[#F0E6D2] rounded-tl-sm'
+              }">
+                ${escapeHTML(msg.text)}
+              </div>
+            `;
+          }
+          listEl.appendChild(item);
+        });
+
+        const latest = state.messages[state.messages.length - 1];
+        if (previewEl && latest) {
+          previewEl.textContent = latest.type === 'system'
+            ? `[系统] ${latest.text}`
+            : `${latest.senderName}: ${latest.text}`;
+        }
+      }
+
+      if (state.unreadCount > 0 && !state.isMobileChatOpen) {
+        unreadDot.classList.remove('hidden');
+        unreadBadge.classList.remove('hidden');
+        unreadBadge.textContent = state.unreadCount > 99 ? '99+' : state.unreadCount;
+      } else {
+        unreadDot.classList.add('hidden');
+        unreadBadge.classList.add('hidden');
+      }
+
+      listEl.scrollTop = listEl.scrollHeight;
+    }
+
+    function toggleMobileChatDrawer(forceState = null) {
+      const bodyEl = document.getElementById('chat-collapsible-body');
+      const chevronEl = document.getElementById('chat-chevron-icon');
+      state.isMobileChatOpen = forceState !== null ? forceState : !state.isMobileChatOpen;
+
+      if (state.isMobileChatOpen) {
+        bodyEl.classList.remove('hidden');
+        bodyEl.classList.add('flex');
+        chevronEl.classList.add('rotate-180');
+        state.unreadCount = 0;
+        renderChatMessages();
+      } else {
+        bodyEl.classList.add('hidden');
+        bodyEl.classList.remove('flex');
+        chevronEl.classList.remove('rotate-180');
+      }
+    }
+
+    // ==========================================
+    // 8. P2P HOST & CLIENT ROOM NETWORKING
+    // ==========================================
+    function cleanupPeerNetwork() {
+      if (state.heartbeatTimer) {
+        clearInterval(state.heartbeatTimer);
+        state.heartbeatTimer = null;
+      }
+      if (state.hostConn) {
+        try { state.hostConn.close(); } catch (e) {}
+        state.hostConn = null;
+      }
+      state.guestConns.forEach(conn => {
+        try { conn.close(); } catch (e) {}
+      });
+      state.guestConns.clear();
+      if (state.peer) {
+        try { state.peer.destroy(); } catch (e) {}
+        state.peer = null;
+      }
+      state.isConnecting = false;
+    }
+
+    function buildPayloadForPlayer(targetPlayerId) {
+      const room = state.roomData;
+      if (!room) return null;
+
+      const isRevealed = room.status === 'revealed';
+      const targetPlayer = room.players.find(p => p.id === targetPlayerId);
+
+      // Hide individual secret roles until revealed; hide who voted for whom until revealed!
+      const sanitizedPlayers = room.players.map(p => ({
+        id: p.id,
+        name: p.name,
+        isBot: p.isBot,
+        seat: p.seat,
+        team: p.team,
+        role: isRevealed ? p.role : null,
+        joinedAt: p.joinedAt
+      }));
+
+      // During voting phase, only tell clients WHO has voted (boolean map), not their target
+      const votedFlags = {};
+      Object.keys(room.votes || {}).forEach(voterId => {
+        if (room.votes[voterId]) votedFlags[voterId] = true;
+      });
+
+      return {
+        type: 'ROOM_STATE',
+        room: {
+          roomCode: room.roomCode,
+          hostId: room.hostId,
+          status: room.status,
+          roundCount: room.roundCount || 0,
+          winningTeam: room.winningTeam || null,
+          players: sanitizedPlayers,
+          votes: isRevealed ? (room.votes || {}) : {},
+          votedFlags,
+          myVoteTarget: (room.votes || {})[targetPlayerId] || null,
+          roundReport: isRevealed ? (room.roundReport || null) : null,
+          scores: room.scores || {}
+        },
+        secretRole: targetPlayer ? targetPlayer.role : null,
+        recentMessages: state.messages.slice(-40)
+      };
+    }
+
+    function broadcastRoomState() {
+      if (!state.isHost || !state.roomData) return;
+
+      const hostPlayer = state.roomData.players.find(p => p.id === localPlayerId);
+      state.mySecretRole = hostPlayer ? hostPlayer.role : null;
+
+      // Persist night-long cumulative scores in host's localStorage
+      if (!state.isLocalMode) {
+        saveHostScoresBackup(state.roomData.roomCode, state.roomData.scores, state.roomData.roundCount);
+      }
+
+      state.guestConns.forEach((conn, guestId) => {
+        if (conn && conn.open) {
+          conn.send(buildPayloadForPlayer(guestId));
+        }
+      });
+
+      renderRoom();
+    }
+
+    function createRoom(attempt = 1) {
+      if (attempt === 1) sfx.playClick();
+      if (typeof Peer === 'undefined') {
+        showToast('P2P 联机组件加载失败，请刷新页面重试', 'error');
+        return;
+      }
+
+      const nickname = document.getElementById('input-nickname').value.trim();
+      if (!nickname) {
+        showToast('请先输入你的召唤师名称！', 'error');
+        document.getElementById('input-nickname').focus();
+        return;
+      }
+      saveNickname(nickname);
+
+      if (state.isConnecting && attempt === 1) return;
+      cleanupPeerNetwork();
+      state.isConnecting = true;
+      setConnectionStatus('connecting', '正在初始化海克斯节点...', '连接中...');
+
+      const code = generateRoomCode();
+      const peerId = PEER_PREFIX + code;
+      const peer = new Peer(peerId, { config: ICE_CONFIG, debug: 0 });
+      state.peer = peer;
+
+      const timeoutGuard = setTimeout(() => {
+        if (state.isConnecting) {
+          cleanupPeerNetwork();
+          setConnectionStatus('error', '节点连接超时，请重试', '超时');
+          showToast('联机服务器响应较慢，请再点一次创建房间', 'error');
+        }
+      }, 10000);
+
+      peer.on('open', () => {
+        clearTimeout(timeoutGuard);
+        state.isConnecting = false;
+        state.isLocalMode = false;
+        state.isHost = true;
+        state.roomCode = code;
+        state.viewingPlayerId = localPlayerId;
+        state.isCardFlipped = false;
+        state.mySecretRole = null;
+        state.messages = [];
+        state.unreadCount = 0;
+
+        // Check if there is a recent night-long score backup we can offer or restore
+        const initialScores = { [nickname]: 0 };
+
+        state.roomData = {
+          roomCode: code,
+          hostId: localPlayerId,
+          status: 'waiting',
+          roundCount: 0,
+          winningTeam: null,
+          votes: {},
+          roundReport: null,
+          scores: initialScores,
+          players: [
+            {
+              id: localPlayerId,
+              name: nickname,
+              isBot: false,
+              seat: 'blue-0',
+              team: null,
+              role: null,
+              joinedAt: Date.now()
+            }
+          ]
+        };
+
+        try {
+          const url = new URL(window.location.href);
+          url.searchParams.set('room', code);
+          window.history.replaceState({}, '', url);
+        } catch (e) {}
+
+        setConnectionStatus('ready', '在线联机已就绪 · P2P 实时同步', '已联机');
+        hostBroadcastSystemMessage(`房主「${nickname}」创建了海克斯房间 ${code}（入座蓝色方 1号位）`);
+        renderRoom();
+        showToast(`海克斯房间 ${code} 创建成功！今晚多局积分将自动累计`, 'success');
+
+        state.heartbeatTimer = setInterval(() => {
+          state.guestConns.forEach(conn => {
+            if (conn && conn.open) conn.send({ type: 'PING' });
+          });
+        }, 12000);
+      });
+
+      peer.on('connection', (conn) => {
+        setupHostDataConnection(conn);
+      });
+
+      peer.on('error', (err) => {
+        clearTimeout(timeoutGuard);
+        if (err.type === 'unavailable-id' && attempt < 4) {
+          createRoom(attempt + 1);
+          return;
+        }
+        console.error('Peer host error:', err);
+        state.isConnecting = false;
+        setConnectionStatus('error', '联机节点异常', '异常');
+        showToast('创建房间失败，请刷新页面后重试', 'error');
+      });
+    }
+
+    function setupHostDataConnection(conn) {
+      let boundPlayerId = null;
+
+      conn.on('data', (msg) => {
+        if (!msg || typeof msg !== 'object') return;
+
+        if (msg.type === 'JOIN_REQUEST') {
+          const { playerId, name } = msg;
+          if (!playerId || !name) return;
+          const cleanName = name.slice(0, 16);
+
+          // Ensure player has an entry in the night-long scores map (preserves score if reconnecting!)
+          if (!state.roomData.scores) state.roomData.scores = {};
+          if (typeof state.roomData.scores[cleanName] !== 'number') {
+            state.roomData.scores[cleanName] = 0;
+          }
+
+          const existingIdx = state.roomData.players.findIndex(p => p.id === playerId || p.name === cleanName);
+          if (existingIdx === -1) {
+            if (state.roomData.players.length >= 14) {
+              conn.send({ type: 'JOIN_REJECTED', reason: '该房间席位与板凳已全部满员 (14/14 人)！' });
+              setTimeout(() => conn.close(), 300);
+              return;
+            }
+            if (state.roomData.status !== 'waiting') {
+              conn.send({ type: 'JOIN_REJECTED', reason: '该房间正在对局中，请等待房主返回大厅' });
+              setTimeout(() => conn.close(), 300);
+              return;
+            }
+
+            const assignedSeat = findFirstAvailableSeat(state.roomData.players);
+            if (!assignedSeat) {
+              conn.send({ type: 'JOIN_REJECTED', reason: '房间已满员！' });
+              setTimeout(() => conn.close(), 300);
+              return;
+            }
+
+            state.roomData.players.push({
+              id: playerId,
+              name: cleanName,
+              isBot: false,
+              seat: assignedSeat,
+              team: null,
+              role: null,
+              joinedAt: Date.now()
+            });
+            const seatLabel = formatSeatLabel(assignedSeat);
+            showToast(`「${cleanName}」加入了 ${seatLabel}`, 'info');
+            hostBroadcastSystemMessage(`召唤师「${cleanName}」入座 ${seatLabel}`);
+          } else {
+            // Reconnecting player (restore binding & keep cumulative score!)
+            state.roomData.players[existingIdx].id = playerId;
+            state.roomData.players[existingIdx].name = cleanName;
+            hostBroadcastSystemMessage(`召唤师「${cleanName}」重新连接回到大厅`);
+          }
+
+          boundPlayerId = playerId;
+          state.guestConns.set(playerId, conn);
+          broadcastRoomState();
+        } else if (msg.type === 'MOVE_SEAT' && boundPlayerId && state.roomData.status === 'waiting') {
+          const targetSeat = msg.seat;
+          if (!ALL_SEATS.includes(targetSeat)) return;
+          const isOccupied = state.roomData.players.some(p => p.seat === targetSeat);
+          if (isOccupied) return;
+
+          const player = state.roomData.players.find(p => p.id === boundPlayerId);
+          if (player && player.seat !== targetSeat) {
+            player.seat = targetSeat;
+            hostBroadcastSystemMessage(`「${player.name}」移动到了 ${formatSeatLabel(targetSeat)}`);
+            broadcastRoomState();
+          }
+        } else if (msg.type === 'SUBMIT_VOTE' && boundPlayerId && state.roomData.status === 'voting') {
+          const voter = state.roomData.players.find(p => p.id === boundPlayerId);
+          const target = state.roomData.players.find(p => p.id === msg.targetId);
+          if (voter && target && voter.id !== target.id && voter.team === target.team && (voter.team === 'blue' || voter.team === 'red')) {
+            if (!state.roomData.votes) state.roomData.votes = {};
+            const isFirstVote = !state.roomData.votes[voter.id];
+            state.roomData.votes[voter.id] = target.id;
+            if (isFirstVote) {
+              hostBroadcastSystemMessage(`「${voter.name}」已完成队内投票`);
+            }
+            broadcastRoomState();
+          }
+        } else if (msg.type === 'RENAME_PLAYER' && boundPlayerId) {
+          const newName = (msg.name || '').trim().slice(0, 16);
+          const target = state.roomData.players.find(p => p.id === boundPlayerId);
+          if (target && newName && target.name !== newName) {
+            const oldName = target.name;
+            target.name = newName;
+            // Migrate cumulative score to new nickname
+            if (state.roomData.scores) {
+              const oldScore = state.roomData.scores[oldName] || 0;
+              delete state.roomData.scores[oldName];
+              state.roomData.scores[newName] = (state.roomData.scores[newName] || 0) + oldScore;
+            }
+            hostBroadcastSystemMessage(`「${oldName}」改名为「${newName}」`);
+            broadcastRoomState();
+          }
+        } else if (msg.type === 'CHAT_SEND' && msg.message && boundPlayerId) {
+          const sender = state.roomData.players.find(p => p.id === boundPlayerId);
+          const safeMsg = {
+            id: msg.message.id || 'msg-' + generateClientId(),
+            type: 'user',
+            senderId: boundPlayerId,
+            senderName: sender ? sender.name : (msg.message.senderName || '召唤师'),
+            text: String(msg.message.text || '').slice(0, 120),
+            time: msg.message.time || formatTimeNow()
+          };
+          appendChatMessage(safeMsg);
+          state.guestConns.forEach((otherConn, gId) => {
+            if (gId !== boundPlayerId && otherConn && otherConn.open) {
+              otherConn.send({ type: 'CHAT_BROADCAST', message: safeMsg });
+            }
+          });
+        } else if (msg.type === 'LEAVE_ROOM' && boundPlayerId) {
+          handleGuestDisconnect(boundPlayerId, true);
+        }
+      });
+
+      conn.on('close', () => {
+        if (boundPlayerId) handleGuestDisconnect(boundPlayerId, false);
+      });
+
+      conn.on('error', () => {
+        if (boundPlayerId) handleGuestDisconnect(boundPlayerId, false);
+      });
+    }
+
+    function handleGuestDisconnect(playerId, explicitLeave) {
+      if (!state.isHost || !state.roomData) return;
+      state.guestConns.delete(playerId);
+
+      if (state.roomData.status === 'waiting') {
+        const target = state.roomData.players.find(p => p.id === playerId);
+        if (target) {
+          state.roomData.players = state.roomData.players.filter(p => p.id !== playerId);
+          showToast(`召唤师「${target.name}」${explicitLeave ? '退出了' : '断开了'}大厅（积分已保留）`, 'info');
+          hostBroadcastSystemMessage(`召唤师「${target.name}」离开了房间（今晚积分已保留）`);
+          broadcastRoomState();
+        }
+      }
+    }
+
+    function joinRoom(targetCode = null, overrideNickname = null) {
+      if (!overrideNickname) sfx.playClick();
+      if (typeof Peer === 'undefined') {
+        showToast('P2P 联机组件加载失败，请刷新页面重试', 'error');
+        return;
+      }
+
+      const nickname = (overrideNickname || document.getElementById('input-nickname').value).trim();
+      const code = (targetCode || document.getElementById('input-room-code').value).trim().toUpperCase();
+
+      if (!nickname) {
+        showToast('请输入你的召唤师名称后再加入大厅！', 'error');
+        document.getElementById('input-nickname').focus();
+        return;
+      }
+      if (!code || code.length !== 4) {
+        showToast('请输入正确的 4 位房间号！', 'error');
+        return;
+      }
+
+      saveNickname(nickname);
+      if (state.isConnecting) return;
+      cleanupPeerNetwork();
+      state.isConnecting = true;
+      setConnectionStatus('connecting', `正在自动直连房间 ${code}...`, `连接 ${code}...`);
+
+      const peer = new Peer({ config: ICE_CONFIG, debug: 0 });
+      state.peer = peer;
+
+      const timeoutGuard = setTimeout(() => {
+        if (state.isConnecting) {
+          cleanupPeerNetwork();
+          setConnectionStatus('error', '连接房间超时', '连接超时');
+          showToast(`无法连接到房间 ${code}，请确认房间号是否正确或房主是否在线`, 'error');
+        }
+      }, 10000);
+
+      peer.on('open', () => {
+        const hostPeerId = PEER_PREFIX + code;
+        const conn = peer.connect(hostPeerId, { reliable: true });
+        state.hostConn = conn;
+
+        conn.on('open', () => {
+          conn.send({
+            type: 'JOIN_REQUEST',
+            playerId: localPlayerId,
+            name: nickname
+          });
+        });
+
+        conn.on('data', (msg) => {
+          if (!msg || typeof msg !== 'object') return;
+
+          if (msg.type === 'JOIN_REJECTED') {
+            clearTimeout(timeoutGuard);
+            cleanupPeerNetwork();
+            setConnectionStatus('ready', '在线联机已就绪 · P2P 实时同步', '已就绪');
+            showToast(msg.reason || '无法加入该房间', 'error');
+            return;
+          }
+
+          if (msg.type === 'KICKED') {
+            clearTimeout(timeoutGuard);
+            showToast('你已被房主请出召唤师大厅', 'error');
+            leaveRoom();
+            return;
+          }
+
+          if (msg.type === 'CHAT_BROADCAST' && msg.message) {
+            appendChatMessage(msg.message);
+            return;
+          }
+
+          if (msg.type === 'ROOM_STATE') {
+            if (state.isConnecting) {
+              clearTimeout(timeoutGuard);
+              state.isConnecting = false;
+              state.isLocalMode = false;
+              state.isHost = false;
+              state.roomCode = code;
+              state.viewingPlayerId = localPlayerId;
+              state.messages = Array.isArray(msg.recentMessages) ? msg.recentMessages : [];
+              state.unreadCount = 0;
+              setConnectionStatus('ready', '在线联机已就绪 · P2P 实时同步', '已联机');
+              showToast(`已直达进入海克斯房间 ${code}！`, 'success');
+
+              try {
+                const url = new URL(window.location.href);
+                url.searchParams.set('room', code);
+                window.history.replaceState({}, '', url);
+              } catch (e) {}
+            }
+
+            const prevStatus = state.roomData?.status;
+            state.roomData = msg.room;
+            state.mySecretRole = msg.secretRole;
+
+            if (msg.myVoteTarget) {
+              if (!state.roomData.votes) state.roomData.votes = {};
+              state.roomData.votes[localPlayerId] = msg.myVoteTarget;
+            }
+
+            const me = state.roomData.players.find(p => p.id === localPlayerId);
+            if (me && msg.secretRole) {
+              me.role = msg.secretRole;
+            }
+
+            if (prevStatus !== 'drawn' && state.roomData.status === 'drawn') {
+              state.isCardFlipped = false;
+              sfx.playDraftStart();
+              showToast('房主已开启海克斯抽签！快翻开你的符文暗牌', 'success');
+            } else if (prevStatus !== 'voting' && state.roomData.status === 'voting') {
+              sfx.playDraftStart();
+              showToast('对局结束！请在同队队友中暗投指认卧底', 'info');
+            } else if (prevStatus !== 'revealed' && state.roomData.status === 'revealed') {
+              sfx.playCardFlip(true);
+              showToast('全员身份与积分已揭晓！累计总分已更新', 'success');
+            }
+
+            renderRoom();
+          }
+        });
+
+        conn.on('close', () => {
+          if (!state.isConnecting && state.roomCode === code) {
+            showToast('与房主的联机已断开（房主可能已关闭页面）', 'error');
+            leaveRoom();
+          }
+        });
+
+        conn.on('error', (err) => {
+          console.error('DataConnection error:', err);
+        });
+      });
+
+      peer.on('error', (err) => {
+        clearTimeout(timeoutGuard);
+        console.error('Client peer error:', err);
+        cleanupPeerNetwork();
+        setConnectionStatus('ready', '在线联机已就绪 · P2P 实时同步', '已就绪');
+        if (err.type === 'peer-unavailable') {
+          showToast(`未找到房间 ${code}，请核对房间号或让房主重新创建`, 'error');
+        } else {
+          showToast('连接房间失败，请检查网络后重试', 'error');
+        }
+      });
+    }
+
+    function requestMoveToSeat(targetSeat) {
+      if (!state.roomData || state.roomData.status !== 'waiting') return;
+      if (!ALL_SEATS.includes(targetSeat)) return;
+
+      const isOccupied = state.roomData.players.some(p => p.seat === targetSeat);
+      if (isOccupied) {
+        showToast('该席位已有人，请点击其他空位或先坐下方板凳席中转！', 'info');
+        return;
+      }
+
+      const me = state.roomData.players.find(p => p.id === localPlayerId);
+      if (!me || me.seat === targetSeat) return;
+
+      sfx.playSeatMove();
+
+      if (state.isLocalMode) {
+        me.seat = targetSeat;
+        appendChatMessage({
+          id: 'sys-' + generateClientId(),
+          type: 'system',
+          senderId: 'SYSTEM',
+          senderName: '海克斯系统',
+          text: `「${me.name}」移动到了 ${formatSeatLabel(targetSeat)}`,
+          time: formatTimeNow()
+        });
+        renderRoom();
+        return;
+      }
+
+      if (state.isHost) {
+        me.seat = targetSeat;
+        hostBroadcastSystemMessage(`「${me.name}」移动到了 ${formatSeatLabel(targetSeat)}`);
+        broadcastRoomState();
+      } else if (state.hostConn && state.hostConn.open) {
+        me.seat = targetSeat;
+        renderRoom();
+        state.hostConn.send({ type: 'MOVE_SEAT', seat: targetSeat });
+      }
+    }
+
+    function submitTeammateVote(targetId) {
+      if (!state.roomData || state.roomData.status !== 'voting') return;
+      const voterId = state.isLocalMode ? state.viewingPlayerId : localPlayerId;
+      const voter = state.roomData.players.find(p => p.id === voterId);
+      const target = state.roomData.players.find(p => p.id === targetId);
+
+      if (!voter || !target || voter.id === target.id || voter.team !== target.team) return;
+      sfx.playClick();
+
+      if (state.isLocalMode) {
+        if (!state.roomData.votes) state.roomData.votes = {};
+        state.roomData.votes[voter.id] = target.id;
+        renderRoom();
+        showToast(`已为「${voter.name}」提交投票`, 'success');
+        return;
+      }
+
+      if (state.isHost) {
+        if (!state.roomData.votes) state.roomData.votes = {};
+        const isFirst = !state.roomData.votes[voter.id];
+        state.roomData.votes[voter.id] = target.id;
+        if (isFirst) hostBroadcastSystemMessage(`「${voter.name}」已完成队内投票`);
+        broadcastRoomState();
+        showToast('你的队内暗投已锁定！', 'success');
+      } else if (state.hostConn && state.hostConn.open) {
+        if (!state.roomData.votes) state.roomData.votes = {};
+        state.roomData.votes[localPlayerId] = target.id;
+        renderRoom();
+        state.hostConn.send({ type: 'SUBMIT_VOTE', targetId });
+        showToast('你的队内暗投已提交！', 'success');
+      }
+    }
+
+    function updateMyNicknameInRoom(newName) {
+      if (!state.roomData) return;
+      const me = state.roomData.players.find(p => p.id === localPlayerId);
+      if (!me || me.name === newName) return;
+
+      const oldName = me.name;
+      me.name = newName;
+
+      if (state.roomData.scores) {
+        const oldScore = state.roomData.scores[oldName] || 0;
+        delete state.roomData.scores[oldName];
+        state.roomData.scores[newName] = (state.roomData.scores[newName] || 0) + oldScore;
+      }
+
+      if (state.isLocalMode) {
+        appendChatMessage({
+          id: 'sys-' + generateClientId(),
+          type: 'system',
+          senderId: 'SYSTEM',
+          senderName: '海克斯系统',
+          text: `「${oldName}」改名为「${newName}」`,
+          time: formatTimeNow()
+        });
+        renderRoom();
+        showToast('召唤师名称已更新', 'success');
+        return;
+      }
+
+      if (state.isHost) {
+        hostBroadcastSystemMessage(`「${oldName}」改名为「${newName}」`);
+        broadcastRoomState();
+        showToast('召唤师名称已更新', 'success');
+      } else if (state.hostConn && state.hostConn.open) {
+        state.hostConn.send({ type: 'RENAME_PLAYER', name: newName });
+        renderRoom();
+        showToast('召唤师名称已同步更新', 'success');
+      }
+    }
+
+    function startLocalMode(customName = null) {
+      sfx.playClick();
+      cleanupPeerNetwork();
+      const inputName = customName || document.getElementById('input-nickname').value.trim() || getSavedNickname() || '海克斯召唤师';
+      saveNickname(inputName);
+
+      state.isLocalMode = true;
+      state.isHost = true;
+      state.roomCode = 'ARAM';
+      state.viewingPlayerId = localPlayerId;
+      state.isCardFlipped = false;
+      state.messages = [];
+      state.unreadCount = 0;
+
+      state.roomData = {
+        roomCode: 'ARAM',
+        hostId: localPlayerId,
+        status: 'waiting',
+        roundCount: 0,
+        winningTeam: null,
+        votes: {},
+        roundReport: null,
+        scores: { [inputName]: 0 },
+        players: [
+          {
+            id: localPlayerId,
+            name: inputName,
+            isBot: false,
+            seat: 'blue-0',
+            team: null,
+            role: null,
+            joinedAt: Date.now()
+          }
+        ]
+      };
+
+      setConnectionStatus('ready', '单机演练 / 传阅模式', '单机演练');
+      fillBotsToTen(true);
+      appendChatMessage({
+        id: 'sys-' + generateClientId(),
+        type: 'system',
+        senderId: 'SYSTEM',
+        senderName: '海克斯系统',
+        text: '已进入单机演练模式，支持体验抽签、队内投票及多局累计积分榜',
+        time: formatTimeNow()
+      });
+      renderRoom();
+      showToast('已进入单机演练模式，已补满 10 名召唤师！', 'success');
+    }
+
+    function syncRoomMutation(updatedFields) {
+      if (!state.roomData) return;
+      state.roomData = { ...state.roomData, ...updatedFields };
+
+      if (state.isLocalMode) {
+        renderRoom();
+        return;
+      }
+      if (state.isHost) {
+        broadcastRoomState();
+      }
+    }
+
+    // ==========================================
+    // 9. HOST ACTIONS (SHUFFLE, DRAW, VOTING, REVEAL & SCORE)
+    // ==========================================
+    function shuffleTeamsOnDemand() {
+      sfx.playSeatMove();
+      if (!state.roomData || !state.isHost) return;
+      if (state.roomData.players.length < 2) {
+        showToast('至少需要 2 名召唤师才能打乱分队！', 'error');
+        return;
+      }
+      const reshuffled = performRandomSeatingShuffle(state.roomData.players);
+      hostBroadcastSystemMessage('房主执行了「随机打乱分队」，请确认新阵营席位！');
+      syncRoomMutation({ players: reshuffled });
+      showToast('已完成随机打乱分队！', 'success');
+    }
+
+    function fillBotsToTen(silent = false) {
+      if (!silent) sfx.playClick();
+      if (!state.roomData || !state.isHost) return;
+      const currentPlayers = [...state.roomData.players];
+      const currentScores = { ...(state.roomData.scores || {}) };
+
+      const usedNames = new Set(currentPlayers.map(p => p.name));
+      const availableBots = ARAM_BOT_NAMES.filter(name => !usedNames.has(name));
+
+      let botIdx = 0;
+      while (true) {
+        const occupied = new Set(currentPlayers.map(p => p.seat));
+        const activeCount = [...BLUE_SEATS, ...RED_SEATS].filter(s => occupied.has(s)).length;
+        if (activeCount >= 10) break;
+
+        const nextSeat = findFirstAvailableSeat(currentPlayers);
+        if (!nextSeat || parseSeatKey(nextSeat).zone === 'bench') break;
+
+        const botName = availableBots[botIdx] || `测试召唤师 #${currentPlayers.length + 1}`;
+        botIdx++;
+        if (typeof currentScores[botName] !== 'number') currentScores[botName] = 0;
+
+        currentPlayers.push({
+          id: 'bot-' + generateClientId(),
+          name: botName,
+          isBot: true,
+          seat: nextSeat,
+          team: null,
+          role: null,
+          joinedAt: Date.now() + botIdx
+        });
+      }
+
+      if (botIdx === 0 && !silent) {
+        showToast('蓝红两队 10 个出战席位已全部坐满！', 'info');
+        return;
+      }
+
+      syncRoomMutation({ players: currentPlayers, scores: currentScores });
+      if (!silent) showToast('已补满 10 个出战席位！', 'success');
+    }
+
+    function clearBots() {
+      sfx.playClick();
+      if (!state.roomData || !state.isHost) return;
+      const botNames = new Set(state.roomData.players.filter(p => p.isBot).map(p => p.name));
+      const realPlayers = state.roomData.players.filter(p => !p.isBot);
+      const cleanedScores = { ...(state.roomData.scores || {}) };
+      botNames.forEach(n => delete cleanedScores[n]);
+
+      syncRoomMutation({ players: realPlayers, scores: cleanedScores });
+      showToast('已清空所有测试 AI 召唤师', 'info');
+    }
+
+    function movePlayerToBenchByHost(playerId) {
+      sfx.playSeatMove();
+      if (!state.roomData || !state.isHost) return;
+      const benchSeat = findFirstBenchSeat(state.roomData.players);
+      if (!benchSeat) {
+        showToast('板凳区 4 个位置已满，无法继续移入！', 'error');
+        return;
+      }
+      const target = state.roomData.players.find(p => p.id === playerId);
+      if (!target) return;
+
+      target.seat = benchSeat;
+      hostBroadcastSystemMessage(`房主将「${target.name}」移至 ${formatSeatLabel(benchSeat)}`);
+      syncRoomMutation({ players: [...state.roomData.players] });
+    }
+
+    function kickPlayer(playerId) {
+      sfx.playClick();
+      if (!state.roomData || !state.isHost) return;
+      const target = state.roomData.players.find(p => p.id === playerId);
+      const guestConn = state.guestConns.get(playerId);
+      if (guestConn && guestConn.open) {
+        guestConn.send({ type: 'KICKED' });
+        setTimeout(() => {
+          try { guestConn.close(); } catch (e) {}
+        }, 250);
+      }
+      state.guestConns.delete(playerId);
+
+      const filtered = state.roomData.players.filter(p => p.id !== playerId);
+      if (target) hostBroadcastSystemMessage(`召唤师「${target.name}」被移出了大厅`);
+      syncRoomMutation({ players: filtered });
+      showToast('已移除该召唤师', 'info');
+    }
+
+    function startHextechDraft() {
+      sfx.playClick();
+      if (!state.roomData || !state.isHost) return;
+
+      const bluePlayers = state.roomData.players.filter(p => parseSeatKey(p.seat).zone === 'blue');
+      const redPlayers = state.roomData.players.filter(p => parseSeatKey(p.seat).zone === 'red');
+      const benchPlayers = state.roomData.players.filter(p => parseSeatKey(p.seat).zone === 'bench');
+
+      if (bluePlayers.length < 1 || redPlayers.length < 1) {
+        showToast('蓝色方和红色方都至少需要有 1 名召唤师才能抽签！', 'error');
+        return;
+      }
+
+      const executeDraft = () => {
+        const draftedPlayers = performRoleDrawOnCurrentTeams(state.roomData.players);
+        state.isCardFlipped = false;
+        sfx.playDraftStart();
+        hostBroadcastSystemMessage(`第 ${(state.roomData.roundCount || 0) + 1} 局抽签完成（蓝队 ${bluePlayers.length} 人 vs 红队 ${redPlayers.length} 人），请各自翻看暗牌！`);
+        syncRoomMutation({
+          status: 'drawn',
+          winningTeam: null,
+          votes: {},
+          roundReport: null,
+          players: draftedPlayers
+        });
+        showToast('已按当前蓝红阵容发放海克斯暗牌！', 'success');
+      };
+
+      const warnings = [];
+      if (bluePlayers.length !== redPlayers.length) {
+        warnings.push(`当前蓝色方 ${bluePlayers.length} 人、红色方 ${redPlayers.length} 人（人数不均）`);
+      }
+      if (benchPlayers.length > 0) {
+        warnings.push(`板凳区还有 ${benchPlayers.length} 名玩家未上场`);
+      }
+
+      if (warnings.length > 0) {
+        showConfirmModal(
+          '确认按当前阵容开抽',
+          `${warnings.join('，且')}。确定保留当前阵容直接给蓝、红两队各抽 1 名卧底吗？`,
+          executeDraft
+        );
+      } else {
+        executeDraft();
+      }
+    }
+
+    function enterVotingPhase() {
+      sfx.playClick();
+      if (!state.roomData || !state.isHost) return;
+      sfx.playDraftStart();
+      hostBroadcastSystemMessage('大乱斗对局结束！已开启【赛后队内暗投】，请各位在同队队友中投出卧底！');
+      syncRoomMutation({
+        status: 'voting',
+        winningTeam: state.roomData.winningTeam || null,
+        votes: state.roomData.votes || {}
+      });
+      showToast('已进入队内投票阶段！请选择获胜方并完成投票', 'success');
+    }
+
+    function setMatchWinningTeam(teamKey) {
+      sfx.playClick();
+      if (!state.roomData || !state.isHost) return;
+      syncRoomMutation({ winningTeam: teamKey });
+    }
+
+    function autoVoteForBots() {
+      sfx.playClick();
+      if (!state.roomData || !state.isHost || state.roomData.status !== 'voting') return;
+      const votes = { ...(state.roomData.votes || {}) };
+      const activePlayers = state.roomData.players.filter(p => p.team === 'blue' || p.team === 'red');
+
+      activePlayers.forEach(p => {
+        if (p.isBot && !votes[p.id]) {
+          const teammates = activePlayers.filter(t => t.team === p.team && t.id !== p.id);
+          if (teammates.length > 0) {
+            const pick = teammates[Math.floor(Math.random() * teammates.length)];
+            votes[p.id] = pick.id;
+          }
+        }
+      });
+
+      syncRoomMutation({ votes });
+      showToast('所有测试 AI 已完成随机投票！', 'success');
+    }
+
+    function finalizeRevealAndSettleScores() {
+      sfx.playClick();
+      if (!state.roomData || !state.isHost) return;
+
+      if (!state.roomData.winningTeam) {
+        showToast('请先在上方选择本局大乱斗的获胜方（蓝色方 / 红色方）！', 'error');
+        return;
+      }
+
+      const activePlayers = state.roomData.players.filter(p => p.team === 'blue' || p.team === 'red');
+      const votes = state.roomData.votes || {};
+      const unvotedCount = activePlayers.filter(p => !votes[p.id]).length;
+
+      const executeSettlement = () => {
+        const report = calculateRoundSettlement(state.roomData);
+        const newScores = { ...(state.roomData.scores || {}) };
+        const newRoundCount = (state.roomData.roundCount || 0) + 1;
+
+        // Accumulate points into night-long cumulative leaderboard!
+        report.breakdown.forEach(item => {
+          newScores[item.name] = (newScores[item.name] || 0) + item.delta;
+        });
+
+        sfx.playCardFlip(true);
+        const ucNames = [report.blueSummary.undercover?.name, report.redSummary.undercover?.name].filter(Boolean).join('、');
+        hostBroadcastSystemMessage(`第 ${newRoundCount} 局结算完成！双方卧底为【${ucNames}】，本局得分已累加至今晚总积分榜！`);
+
+        syncRoomMutation({
+          status: 'revealed',
+          roundCount: newRoundCount,
+          roundReport: report,
+          scores: newScores
+        });
+        showToast(`第 ${newRoundCount} 局身份已揭晓，累计总积分已更新！`, 'success');
+      };
+
+      if (unvotedCount > 0) {
+        showConfirmModal(
+          '还有玩家未投票',
+          `当前还有 ${unvotedCount} 名玩家未提交投票（未投票将视为弃票）。确定直接揭晓身份并结算本局积分吗？`,
+          executeSettlement
+        );
+      } else {
+        executeSettlement();
+      }
+    }
+
+    function resetToLobby() {
+      sfx.playClick();
+      if (!state.roomData || !state.isHost) return;
+      const resetPlayers = state.roomData.players.map(p => ({
+        ...p,
+        team: null,
+        role: null
+      }));
+      state.isCardFlipped = false;
+      state.mySecretRole = null;
+      state.viewingPlayerId = localPlayerId;
+      hostBroadcastSystemMessage('房主已返回选边大厅（今晚累计总积分已保留），可调整席位开始下一局！');
+      syncRoomMutation({
+        status: 'waiting',
+        winningTeam: null,
+        votes: {},
+        roundReport: null,
+        players: resetPlayers
+      });
+      showToast('已返回选边大厅，今晚累计积分已保留', 'info');
+    }
+
+    function resetAllCumulativeScores() {
+      sfx.playClick();
+      if (!state.roomData || !state.isHost) return;
+      showConfirmModal(
+        '清零今晚累计积分',
+        '确定要将当前房间所有人的累计总分和已结算局数全部清零吗？此操作不可撤销。',
+        () => {
+          const zeroScores = {};
+          state.roomData.players.forEach(p => { zeroScores[p.name] = 0; });
+          hostBroadcastSystemMessage('房主已将今晚累计积分排行榜清零重置');
+          syncRoomMutation({
+            roundCount: 0,
+            scores: zeroScores
+          });
+          showToast('今晚累计积分已清零', 'info');
+        }
+      );
+    }
+
+    function leaveRoom() {
+      sfx.playClick();
+      if (!state.isHost && state.hostConn && state.hostConn.open) {
+        try { state.hostConn.send({ type: 'LEAVE_ROOM' }); } catch (e) {}
+      }
+      cleanupPeerNetwork();
+      state.isLocalMode = false;
+      state.isHost = false;
+      state.roomCode = null;
+      state.roomData = null;
+      state.mySecretRole = null;
+      state.isCardFlipped = false;
+      state.messages = [];
+
+      try {
+        const url = new URL(window.location.href);
+        url.searchParams.delete('room');
+        window.history.replaceState({}, '', url);
+      } catch (e) {}
+
+      setConnectionStatus('ready', '在线联机已就绪 · P2P 实时同步', '已就绪');
+      document.getElementById('view-room').classList.add('hidden');
+      document.getElementById('btn-leave-room').classList.add('hidden');
+      document.getElementById('view-lobby').classList.remove('hidden');
+    }
+
+    // ==========================================
+    // 10. RENDER ENGINE (SEATING, VOTING, REPORT & LEADERBOARD)
+    // ==========================================
+    function renderRoom() {
+      const room = state.roomData;
+      if (!room) return;
+
+      const myId = localPlayerId;
+      const isHost = room.hostId === myId;
+      const me = room.players.find(p => p.id === myId);
+
+      document.getElementById('view-lobby').classList.add('hidden');
+      document.getElementById('view-room').classList.remove('hidden');
+      document.getElementById('btn-leave-room').classList.remove('hidden');
+
+      document.getElementById('display-room-code').textContent = room.roomCode;
+      const currentRoundDisplay = room.status === 'revealed'
+        ? (room.roundCount || 1)
+        : (room.roundCount || 0) + 1;
+      document.getElementById('display-round-num').textContent = currentRoundDisplay;
+
+      const seatedPlayers = room.players.filter(p => parseSeatKey(p.seat).zone !== 'bench');
+      document.getElementById('seated-count').textContent = seatedPlayers.length;
+      document.getElementById('total-room-count-badge').textContent = `(共${room.players.length}人)`;
+
+      if (me) {
+        document.getElementById('header-my-name').textContent = me.name;
+      }
+
+      const localBadge = document.getElementById('local-mode-badge');
+      const copyLinkBtn = document.getElementById('btn-copy-link');
+      if (state.isLocalMode) {
+        localBadge.classList.remove('hidden');
+        copyLinkBtn.classList.add('hidden');
+      } else {
+        localBadge.classList.add('hidden');
+        copyLinkBtn.classList.remove('hidden');
+      }
+
+      if (room.status === 'waiting') {
+        document.getElementById('stage-waiting').classList.remove('hidden');
+        document.getElementById('stage-game').classList.add('hidden');
+        renderWaitingStage(room, myId, isHost);
+      } else {
+        document.getElementById('stage-waiting').classList.add('hidden');
+        document.getElementById('stage-game').classList.remove('hidden');
+        renderGameStage(room, myId, isHost);
+      }
+
+      renderCumulativeLeaderboard(room, isHost);
+      renderChatMessages();
+    }
+
+    function renderWaitingStage(room, myId, isHost) {
+      const hostTools = document.getElementById('host-waiting-tools');
+      const btnClearBots = document.getElementById('btn-clear-bots');
+      const btnStart = document.getElementById('btn-start-draw');
+      const guestBanner = document.getElementById('guest-waiting-banner');
+
+      if (isHost) {
+        hostTools.classList.remove('hidden');
+        btnStart.classList.remove('hidden');
+        guestBanner.classList.add('hidden');
+        const hasBots = room.players.some(p => p.isBot);
+        btnClearBots.classList.toggle('hidden', !hasBots);
+      } else {
+        hostTools.classList.add('hidden');
+        btnStart.classList.add('hidden');
+        guestBanner.classList.remove('hidden');
+      }
+
+      const seatToPlayer = new Map();
+      room.players.forEach(p => seatToPlayer.set(p.seat, p));
+
+      const blueOccupied = BLUE_SEATS.filter(s => seatToPlayer.has(s)).length;
+      const redOccupied = RED_SEATS.filter(s => seatToPlayer.has(s)).length;
+      const benchOccupied = BENCH_SEATS.filter(s => seatToPlayer.has(s)).length;
+
+      document.getElementById('lobby-blue-count').textContent = `${blueOccupied} / 5`;
+      document.getElementById('lobby-red-count').textContent = `${redOccupied} / 5`;
+      document.getElementById('lobby-bench-count').textContent = `${benchOccupied} / 4`;
+
+      renderSeatZone('lobby-blue-slots', BLUE_SEATS, seatToPlayer, room, myId, isHost, 'blue');
+      renderSeatZone('lobby-red-slots', RED_SEATS, seatToPlayer, room, myId, isHost, 'red');
+      renderSeatZone('lobby-bench-slots', BENCH_SEATS, seatToPlayer, room, myId, isHost, 'bench');
+    }
+
+    function renderSeatZone(containerId, seatKeys, seatToPlayer, room, myId, isHost, zoneType) {
+      const container = document.getElementById(containerId);
+      container.innerHTML = '';
+
+      seatKeys.forEach((seatKey, idx) => {
+        const player = seatToPlayer.get(seatKey);
+        const slotEl = document.createElement('div');
+
+        if (player) {
+          const isMe = player.id === myId;
+          const isRoomHost = player.id === room.hostId;
+          const playerScore = (room.scores && typeof room.scores[player.name] === 'number') ? room.scores[player.name] : 0;
+
+          const borderClass = isMe
+            ? 'bg-[#091428] border-[#0AC8B9] shadow-[0_0_15px_rgba(10,200,185,0.2)] cursor-pointer hover:border-[#6FFFE9]'
+            : zoneType === 'blue'
+              ? 'bg-[#041122]/90 border-[#0BC6E3]/35'
+              : zoneType === 'red'
+                ? 'bg-[#1D0812]/90 border-[#E84057]/35'
+                : 'bg-[#091428]/90 border-[#C89B3C]/35';
+
+          slotEl.className = `p-2.5 rounded-2xl border transition flex items-center justify-between gap-2 ${borderClass}`;
+
+          if (isMe) {
+            slotEl.title = '点击修改我的召唤师名称';
+            slotEl.addEventListener('click', () => {
+              sfx.playClick();
+              openNicknameModal('rename');
+            });
+          }
+
+          const badgeColorClass = zoneType === 'blue'
+            ? 'bg-[#0BC6E3]/20 border-[#0BC6E3]/60 text-[#0BC6E3]'
+            : zoneType === 'red'
+              ? 'bg-[#E84057]/20 border-[#E84057]/60 text-[#E84057]'
+              : 'bg-[#C89B3C]/20 border-[#C89B3C]/60 text-[#C89B3C]';
+
+          let hostButtonsHTML = '';
+          if (isHost && !isMe) {
+            const benchBtn = zoneType !== 'bench'
+              ? `<button data-bench-id="${player.id}" title="移至板凳席" class="btn-to-bench w-7 h-7 rounded-lg bg-[#010A13] hover:bg-[#C89B3C]/20 border border-[#785A28]/50 hover:border-[#C89B3C] text-[#A09B8C] hover:text-[#C89B3C] flex items-center justify-center text-[11px] transition shrink-0">
+                  <i class="fa-solid fa-chair"></i>
+                </button>`
+              : '';
+            const kickBtn = `<button data-kick-id="${player.id}" title="移除出房间" class="btn-kick w-7 h-7 rounded-lg bg-[#010A13] hover:bg-[#E84057]/20 border border-[#785A28]/50 hover:border-[#E84057] text-[#A09B8C] hover:text-[#E84057] flex items-center justify-center text-xs transition shrink-0">
+                <i class="fa-solid fa-xmark"></i>
+              </button>`;
+            hostButtonsHTML = `<div class="flex items-center gap-1 shrink-0">${benchBtn}${kickBtn}</div>`;
+          }
+
+          slotEl.innerHTML = `
+            <div class="flex items-center gap-2 min-w-0">
+              <div class="w-7 h-7 rounded-lg flex items-center justify-center font-black text-xs shrink-0 border ${badgeColorClass}">
+                ${isRoomHost ? '<i class="fa-solid fa-crown text-[#C89B3C]"></i>' : player.isBot ? '<i class="fa-solid fa-robot"></i>' : idx + 1}
+              </div>
+              <div class="min-w-0">
+                <div class="text-xs sm:text-sm font-bold text-[#F0E6D2] truncate flex items-center gap-1.5">
+                  <span class="truncate">${escapeHTML(player.name)}</span>
+                  <span class="px-1.5 py-0.2 rounded bg-[#C89B3C]/15 border border-[#C89B3C]/35 text-[#C89B3C] text-[10px] font-black shrink-0">${playerScore}分</span>
+                </div>
+                <div class="text-[10px] text-[#A09B8C] flex items-center gap-1">
+                  ${isRoomHost ? '<span class="text-[#C89B3C] font-semibold">房主</span>' : ''}
+                  ${isMe ? '<span class="text-[#0AC8B9] font-semibold">(我·点此改名)</span>' : ''}
+                  ${player.isBot ? '<span>AI</span>' : !isRoomHost && !isMe ? '<span>已入座</span>' : ''}
+                </div>
+              </div>
+            </div>
+            ${hostButtonsHTML}
+          `;
+        } else {
+          const emptyHoverClass = zoneType === 'blue'
+            ? 'hover:border-[#0BC6E3] hover:bg-[#0BC6E3]/10 text-[#0BC6E3]/70 hover:text-[#0BC6E3]'
+            : zoneType === 'red'
+              ? 'hover:border-[#E84057] hover:bg-[#E84057]/10 text-[#E84057]/70 hover:text-[#E84057]'
+              : 'hover:border-[#C89B3C] hover:bg-[#C89B3C]/10 text-[#C89B3C]/70 hover:text-[#C89B3C]';
+
+          slotEl.className = `p-2.5 rounded-2xl border border-dashed border-[#785A28]/45 bg-[#010A13]/55 flex items-center justify-between gap-2 cursor-pointer transition group ${emptyHoverClass}`;
+          slotEl.title = `点击移动到 ${formatSeatLabel(seatKey)}`;
+          slotEl.addEventListener('click', () => requestMoveToSeat(seatKey));
+
+          const emptyLabel = zoneType === 'bench'
+            ? `板凳空位 ${idx + 1} (点击暂坐)`
+            : `空位 ${idx + 1} (点击入座)`;
+
+          slotEl.innerHTML = `
+            <div class="flex items-center gap-2 min-w-0">
+              <div class="w-7 h-7 rounded-lg bg-[#091428]/70 border border-[#785A28]/35 flex items-center justify-center text-xs font-mono shrink-0">
+                ${idx + 1}
+              </div>
+              <span class="text-xs font-medium truncate">${emptyLabel}</span>
+            </div>
+            <i class="fa-solid fa-arrow-right-to-bracket text-xs opacity-60 group-hover:opacity-100 group-hover:translate-x-0.5 transition"></i>
+          `;
+        }
+
+        container.appendChild(slotEl);
+      });
+
+      container.querySelectorAll('.btn-to-bench').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          movePlayerToBenchByHost(btn.getAttribute('data-bench-id'));
+        });
+      });
+
+      container.querySelectorAll('.btn-kick').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          kickPlayer(btn.getAttribute('data-kick-id'));
+        });
+      });
+    }
+
+    function renderGameStage(room, myId, isHost) {
+      const isDrawn = room.status === 'drawn';
+      const isVoting = room.status === 'voting';
+      const isRevealed = room.status === 'revealed';
+      const hasBotsOrLocal = isHost && (state.isLocalMode || room.players.some(p => p.isBot));
+
+      // Update Stepper Badges
+      const stepDrawn = document.getElementById('step-badge-drawn');
+      const stepVoting = document.getElementById('step-badge-voting');
+      const stepRevealed = document.getElementById('step-badge-revealed');
+
+      stepDrawn.className = isDrawn ? 'flex items-center gap-1.5 text-[#0AC8B9]' : 'flex items-center gap-1.5 text-[#A09B8C]';
+      stepVoting.className = isVoting ? 'flex items-center gap-1.5 text-[#0AC8B9]' : 'flex items-center gap-1.5 text-[#5B5A56]';
+      stepRevealed.className = isRevealed ? 'flex items-center gap-1.5 text-[#C89B3C]' : 'flex items-center gap-1.5 text-[#5B5A56]';
+
+      if (!room.players.some(p => p.id === state.viewingPlayerId)) {
+        state.viewingPlayerId = myId;
+      }
+
+      const switcherBar = document.getElementById('pass-and-play-bar');
+      const switcherBtns = document.getElementById('switcher-buttons');
+      if (hasBotsOrLocal) {
+        switcherBar.classList.remove('hidden');
+        switcherBtns.innerHTML = room.players.map(p => {
+          const active = p.id === state.viewingPlayerId;
+          const teamDot = p.team === 'blue' ? 'bg-[#0BC6E3]' : p.team === 'red' ? 'bg-[#E84057]' : 'bg-[#C89B3C]';
+          const hasVoted = Boolean((room.votes || {})[p.id]);
+          return `
+            <button data-view-id="${p.id}" class="btn-switch-view px-2.5 py-1 rounded-lg text-xs font-bold border transition flex items-center gap-1.5 ${
+              active
+                ? 'bg-[#C89B3C] text-[#010A13] border-[#F0E6D2]'
+                : 'bg-[#010A13] text-[#A09B8C] border-[#785A28]/60 hover:border-[#C89B3C]'
+            }">
+              <span class="w-1.5 h-1.5 rounded-full ${teamDot}"></span>
+              <span>${escapeHTML(p.name)}</span>
+              ${isVoting && hasVoted ? '<i class="fa-solid fa-check text-[10px]"></i>' : ''}
+            </button>
+          `;
+        }).join('');
+
+        switcherBtns.querySelectorAll('.btn-switch-view').forEach(btn => {
+          btn.addEventListener('click', () => {
+            sfx.playClick();
+            state.viewingPlayerId = btn.getAttribute('data-view-id');
+            state.isCardFlipped = false;
+            renderGameStage(room, myId, isHost);
+          });
+        });
+      } else {
+        switcherBar.classList.add('hidden');
+      }
+
+      // Render Phase 3: Voting Panel
+      const votingPanel = document.getElementById('voting-stage-panel');
+      if (isVoting) {
+        votingPanel.classList.remove('hidden');
+        renderVotingStagePanel(room, myId, isHost);
+      } else {
+        votingPanel.classList.add('hidden');
+      }
+
+      // Render Phase 4: Round Settlement Report Panel
+      const reportPanel = document.getElementById('round-report-panel');
+      if (isRevealed && room.roundReport) {
+        reportPanel.classList.remove('hidden');
+        renderRoundReportPanel(room);
+      } else {
+        reportPanel.classList.add('hidden');
+      }
+
+      // Personal 3D Secret Card (Visible in Drawn & Voting phases; minimized/hidden in Revealed phase so report shines)
+      const personalCardSection = document.getElementById('personal-card-section');
+      if (isRevealed) {
+        personalCardSection.classList.add('hidden');
+      } else {
+        personalCardSection.classList.remove('hidden');
+        renderPersonalSecretCard(room, myId);
+      }
+
+      // Render Blue & Red Public Rosters
+      const sortBySeat = (a, b) => parseSeatKey(a.seat).index - parseSeatKey(b.seat).index;
+      const bluePlayers = room.players.filter(p => p.team === 'blue').sort(sortBySeat);
+      const redPlayers = room.players.filter(p => p.team === 'red').sort(sortBySeat);
+      const benchPlayers = room.players.filter(p => p.team === 'bench').sort(sortBySeat);
+
+      document.getElementById('blue-team-count').textContent = `${bluePlayers.length} 人`;
+      document.getElementById('red-team-count').textContent = `${redPlayers.length} 人`;
+
+      renderTeamColumn('blue-team-list', bluePlayers, 'blue', myId, room);
+      renderTeamColumn('red-team-list', redPlayers, 'red', myId, room);
+
+      const benchBox = document.getElementById('active-match-bench-box');
+      if (benchPlayers.length > 0) {
+        benchBox.classList.remove('hidden');
+        document.getElementById('active-match-bench-names').textContent = benchPlayers.map(p => p.name).join('、');
+      } else {
+        benchBox.classList.add('hidden');
+      }
+
+      // Host Bottom Controls
+      const hostControls = document.getElementById('host-game-controls');
+      const guestFooter = document.getElementById('guest-game-footer');
+      const btnEnterVoting = document.getElementById('btn-enter-voting');
+      const btnReshuffle = document.getElementById('btn-reshuffle');
+      const hostHint = document.getElementById('host-control-hint');
+
+      if (isHost) {
+        hostControls.classList.remove('hidden');
+        guestFooter.classList.add('hidden');
+
+        if (isDrawn) {
+          btnEnterVoting.classList.remove('hidden');
+          btnReshuffle.classList.remove('hidden');
+          hostHint.textContent = '大乱斗水晶爆炸后，点击「结束对局 · 开启投票」让全员指认卧底';
+        } else if (isVoting) {
+          btnEnterVoting.classList.add('hidden');
+          btnReshuffle.classList.add('hidden');
+          hostHint.textContent = '请在上方选择本局获胜方，待大家完成投票后点击「揭晓身份并结算本局积分」';
+        } else {
+          btnEnterVoting.classList.add('hidden');
+          btnReshuffle.classList.remove('hidden');
+          hostHint.textContent = '本局已结算！点击「返回选边大厅 (下一局)」继续开黑，累计总分将自动保留';
+        }
+      } else {
+        hostControls.classList.add('hidden');
+        guestFooter.classList.remove('hidden');
+        document.getElementById('guest-status-text').innerHTML = isRevealed
+          ? '<i class="fa-solid fa-trophy text-[#C89B3C] mr-1"></i> 本局已结算并累加至下方今晚总积分榜，等待房主开启下一局！'
+          : isVoting
+            ? '<i class="fa-solid fa-check-to-slot text-[#0AC8B9] mr-1"></i> 请在上方完成队内暗投，等待房主揭晓真相与结算积分！'
+            : '<i class="fa-solid fa-lock text-[#0AC8B9] mr-1"></i> 海克斯暗牌已加密锁定，打完大乱斗后等待房主开启队内投票';
+      }
+    }
+
+    function renderPersonalSecretCard(room, myId) {
+      const viewedPlayer = room.players.find(p => p.id === state.viewingPlayerId) || room.players.find(p => p.id === myId) || room.players[0];
+      document.getElementById('viewing-player-name').textContent = viewedPlayer ? viewedPlayer.name : '我';
+
+      const cardInner = document.getElementById('secret-card-inner');
+      const cardBack = document.getElementById('secret-card-back');
+      const teamBadge = document.getElementById('card-team-badge');
+      const roleIconBox = document.getElementById('card-role-icon-box');
+      const roleIcon = document.getElementById('card-role-icon');
+      const roleTitle = document.getElementById('card-role-title');
+      const roleDesc = document.getElementById('card-role-desc');
+
+      if (viewedPlayer) {
+        const isBlue = viewedPlayer.team === 'blue';
+        const isBench = viewedPlayer.team === 'bench';
+        const effectiveRole = viewedPlayer.id === myId ? (state.mySecretRole || viewedPlayer.role) : viewedPlayer.role;
+        const isUndercover = effectiveRole === 'undercover';
+
+        if (isBench) {
+          teamBadge.textContent = '所属席位：替补观战席 · BENCH';
+          teamBadge.className = 'w-full py-2 px-4 rounded-xl text-center font-black text-xs sm:text-sm tracking-widest uppercase border bg-[#C89B3C]/15 border-[#C89B3C]/50 text-[#C89B3C]';
+          cardBack.className = 'backface-hidden rotate-y-180 absolute inset-0 rounded-3xl bg-gradient-to-b from-[#1F1A10] via-[#091428] to-[#010A13] border-2 border-[#C89B3C] p-5 flex flex-col items-center justify-between shadow-2xl overflow-hidden';
+          roleIconBox.className = 'w-18 h-18 p-4 rounded-3xl bg-[#C89B3C]/20 border-[#C89B3C]/60 text-[#C89B3C] flex items-center justify-center mb-3 border shadow-inner';
+          roleIcon.className = 'fa-solid fa-chair text-3xl';
+          roleTitle.textContent = '替补观战席';
+          roleTitle.className = 'text-2xl sm:text-3xl font-black tracking-tight mb-2 text-[#C89B3C]';
+          roleDesc.textContent = '你当前坐在板凳区，本局暂未分配阵营，可在公屏OB观战或下一局轮换上场！';
+        } else {
+          teamBadge.textContent = isBlue ? '所属阵营：蓝色方 · BLUE' : '所属阵营：红色方 · RED';
+          teamBadge.className = `w-full py-2 px-4 rounded-xl text-center font-black text-xs sm:text-sm tracking-widest uppercase border ${
+            isBlue
+              ? 'bg-[#0BC6E3]/15 border-[#0BC6E3]/50 text-[#0BC6E3]'
+              : 'bg-[#E84057]/15 border-[#E84057]/50 text-[#E84057]'
+          }`;
+
+          if (isUndercover) {
+            cardBack.className = 'backface-hidden rotate-y-180 absolute inset-0 rounded-3xl bg-gradient-to-b from-[#260918] via-[#120714] to-[#010A13] border-2 border-[#E84057] glow-hex-undercover p-5 flex flex-col items-center justify-between shadow-2xl overflow-hidden';
+            roleIconBox.className = 'w-18 h-18 p-4 rounded-3xl bg-[#E84057]/20 border-[#E84057]/60 text-[#E84057] flex items-center justify-center mb-3 border shadow-inner';
+            roleIcon.className = 'fa-solid fa-mask text-3xl';
+            roleTitle.textContent = '潜伏卧底';
+            roleTitle.className = 'text-2xl sm:text-3xl font-black tracking-tight mb-2 text-[#E84057]';
+            roleDesc.textContent = '秘密任务：让本队输掉比赛（赢则0分），且不被队友投成最高票（逃脱+2分，0票+4分）！';
+          } else {
+            cardBack.className = 'backface-hidden rotate-y-180 absolute inset-0 rounded-3xl bg-gradient-to-b from-[#062633] via-[#091428] to-[#010A13] border-2 border-[#0AC8B9] glow-hex-cyan p-5 flex flex-col items-center justify-between shadow-2xl overflow-hidden';
+            roleIconBox.className = 'w-18 h-18 p-4 rounded-3xl bg-[#0AC8B9]/20 border-[#0AC8B9]/60 text-[#0AC8B9] flex items-center justify-center mb-3 border shadow-inner';
+            roleIcon.className = 'fa-solid fa-shield-halved text-3xl';
+            roleTitle.textContent = '普通召唤师';
+            roleTitle.className = 'text-2xl sm:text-3xl font-black tracking-tight mb-2 text-[#0AC8B9]';
+            roleDesc.textContent = '全力赢下大乱斗（+1分），并在赛后投票抓出本队的海克斯内鬼（+1分）！';
+          }
+        }
+      }
+
+      if (state.isCardFlipped) {
+        cardInner.classList.add('rotate-y-180');
+      } else {
+        cardInner.classList.remove('rotate-y-180');
+      }
+    }
+
+    function renderVotingStagePanel(room, myId, isHost) {
+      const activePlayers = room.players.filter(p => p.team === 'blue' || p.team === 'red');
+      const votedFlags = isHost ? (room.votes || {}) : (room.votedFlags || {});
+      const votedCount = activePlayers.filter(p => Boolean(votedFlags[p.id])).length;
+      document.getElementById('vote-progress-text').textContent = `${votedCount} / ${activePlayers.length} 已投`;
+
+      // Winner selector (Host vs Guest)
+      const hostWinnerBox = document.getElementById('host-winner-selector-box');
+      const guestWinnerBox = document.getElementById('guest-winner-status-box');
+      const hostVotingFooter = document.getElementById('host-voting-footer');
+      const btnAutoBotVotes = document.getElementById('btn-auto-bot-votes');
+
+      if (isHost) {
+        hostWinnerBox.classList.remove('hidden');
+        guestWinnerBox.classList.add('hidden');
+        hostVotingFooter.classList.remove('hidden');
+
+        const btnWinBlue = document.getElementById('btn-select-winner-blue');
+        const btnWinRed = document.getElementById('btn-select-winner-red');
+
+        btnWinBlue.className = room.winningTeam === 'blue'
+          ? 'py-3 px-4 rounded-xl border-2 border-[#0BC6E3] bg-[#0BC6E3] text-[#010A13] font-black text-xs sm:text-sm flex items-center justify-center gap-2 shadow-[0_0_20px_rgba(11,198,227,0.5)] transition'
+          : 'py-3 px-4 rounded-xl border-2 border-[#0BC6E3]/40 bg-[#0BC6E3]/10 text-[#0BC6E3] hover:bg-[#0BC6E3]/20 font-black text-xs sm:text-sm flex items-center justify-center gap-2 transition';
+
+        btnWinRed.className = room.winningTeam === 'red'
+          ? 'py-3 px-4 rounded-xl border-2 border-[#E84057] bg-[#E84057] text-[#F0E6D2] font-black text-xs sm:text-sm flex items-center justify-center gap-2 shadow-[0_0_20px_rgba(232,64,87,0.5)] transition'
+          : 'py-3 px-4 rounded-xl border-2 border-[#E84057]/40 bg-[#E84057]/10 text-[#E84057] hover:bg-[#E84057]/20 font-black text-xs sm:text-sm flex items-center justify-center gap-2 transition';
+
+        const hasBots = activePlayers.some(p => p.isBot);
+        btnAutoBotVotes.classList.toggle('hidden', !hasBots);
+      } else {
+        hostWinnerBox.classList.add('hidden');
+        guestWinnerBox.classList.remove('hidden');
+        hostVotingFooter.classList.add('hidden');
+
+        const labelEl = document.getElementById('guest-winner-label');
+        if (room.winningTeam === 'blue') {
+          labelEl.textContent = '🔵 蓝色方获胜';
+          labelEl.className = 'font-black text-[#0BC6E3]';
+        } else if (room.winningTeam === 'red') {
+          labelEl.textContent = '🔴 红色方获胜';
+          labelEl.className = 'font-black text-[#E84057]';
+        } else {
+          labelEl.textContent = '等待房主确认获胜方...';
+          labelEl.className = 'font-black text-[#C89B3C]';
+        }
+      }
+
+      // Render teammate vote buttons for current actor (in local mode, uses viewingPlayerId)
+      const actorId = state.isLocalMode ? state.viewingPlayerId : myId;
+      const actor = room.players.find(p => p.id === actorId);
+      const gridEl = document.getElementById('vote-candidates-grid');
+      const statusBadge = document.getElementById('my-vote-status-badge');
+      gridEl.innerHTML = '';
+
+      if (!actor || (actor.team !== 'blue' && actor.team !== 'red')) {
+        statusBadge.textContent = '替补观战席不参与投票';
+        gridEl.innerHTML = `<div class="col-span-2 p-3 rounded-xl bg-[#010A13]/80 border border-[#785A28]/40 text-xs text-[#A09B8C] text-center">你当前在板凳观战席，本局无需投票</div>`;
+        return;
+      }
+
+      const currentVoteTargetId = (room.votes || {})[actor.id] || null;
+      const teammates = room.players
+        .filter(p => p.team === actor.team && p.id !== actor.id)
+        .sort((a, b) => parseSeatKey(a.seat).index - parseSeatKey(b.seat).index);
+
+      if (currentVoteTargetId) {
+        const picked = teammates.find(t => t.id === currentVoteTargetId);
+        statusBadge.innerHTML = `<i class="fa-solid fa-check-circle mr-1"></i>已投给：${escapeHTML(picked ? picked.name : '队友')}`;
+        statusBadge.className = 'text-[#0AC8B9] font-bold';
+      } else {
+        statusBadge.textContent = '尚未投票（请点击下方队友）';
+        statusBadge.className = 'text-amber-400 font-bold';
+      }
+
+      if (teammates.length === 0) {
+        gridEl.innerHTML = `<div class="col-span-2 p-3 rounded-xl bg-[#010A13]/80 text-xs text-[#A09B8C] text-center">当前队伍没有其他队友可供投票</div>`;
+        return;
+      }
+
+      teammates.forEach(mate => {
+        const isSelected = currentVoteTargetId === mate.id;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `p-3 rounded-2xl border text-left flex items-center justify-between gap-2 transition ${
+          isSelected
+            ? 'bg-[#094D5C]/60 border-[#0AC8B9] text-[#E6FFFA] shadow-[0_0_15px_rgba(10,200,185,0.3)]'
+            : 'bg-[#010A13]/85 border-[#785A28]/50 hover:border-[#C89B3C] text-[#F0E6D2]'
+        }`;
+        btn.innerHTML = `
+          <div class="flex items-center gap-2.5 min-w-0">
+            <div class="w-8 h-8 rounded-xl flex items-center justify-center font-black text-xs shrink-0 ${
+              actor.team === 'blue' ? 'bg-[#0BC6E3]/20 text-[#0BC6E3]' : 'bg-[#E84057]/20 text-[#E84057]'
+            }">
+              <i class="fa-solid fa-user-secret"></i>
+            </div>
+            <div class="min-w-0">
+              <div class="text-xs sm:text-sm font-bold truncate">${escapeHTML(mate.name)}</div>
+              <div class="text-[10px] text-[#A09B8C]">${isSelected ? '已锁定指认为卧底' : '点击投他一票'}</div>
+            </div>
+          </div>
+          <span class="px-2.5 py-1 rounded-lg text-[11px] font-black shrink-0 ${
+            isSelected
+              ? 'bg-[#0AC8B9] text-[#010A13]'
+              : 'bg-[#091428] border border-[#785A28] text-[#C89B3C]'
+          }">
+            ${isSelected ? '已投票' : '指认'}
+          </span>
+        `;
+        btn.addEventListener('click', () => submitTeammateVote(mate.id));
+        gridEl.appendChild(btn);
+      });
+    }
+
+    function renderRoundReportPanel(room) {
+      const report = room.roundReport;
+      if (!report) return;
+
+      document.getElementById('report-round-num').textContent = room.roundCount || 1;
+      const winBadge = document.getElementById('report-winner-badge');
+      if (report.winningTeam === 'blue') {
+        winBadge.textContent = '🔵 本局胜方：蓝色方';
+        winBadge.className = 'px-3.5 py-1.5 rounded-xl font-black text-xs sm:text-sm border bg-[#0BC6E3]/15 border-[#0BC6E3] text-[#0BC6E3]';
+      } else {
+        winBadge.textContent = '🔴 本局胜方：红色方';
+        winBadge.className = 'px-3.5 py-1.5 rounded-xl font-black text-xs sm:text-sm border bg-[#E84057]/15 border-[#E84057] text-[#E84057]';
+      }
+
+      const statusLabels = {
+        team_won_fail: { text: '队伍赢了·任务失败 (0分)', color: 'text-[#A09B8C]' },
+        zero_vote_god: { text: '败局0票·完美隐身 (+4分!)', color: 'text-[#C89B3C]' },
+        escaped: { text: '败局未被抓·成功逃脱 (+2分)', color: 'text-[#0AC8B9]' },
+        caught: { text: '被最高票抓出 (0分)', color: 'text-[#E84057]' },
+        none: { text: '无卧底', color: 'text-[#A09B8C]' }
+      };
+
+      const renderTeamSummaryCard = (sum, label, borderCol, titleCol) => {
+        const st = statusLabels[sum.undercoverStatus] || statusLabels.none;
+        const ucName = sum.undercover ? sum.undercover.name : '无';
+        const topVotedText = sum.topVotedNames.length > 0
+          ? `${sum.topVotedNames.join('、')} (${sum.maxVotes}票)`
+          : '全员弃票';
+        return `
+          <div class="p-3.5 rounded-2xl bg-[#040D1A] border ${borderCol} space-y-1.5 text-xs">
+            <div class="flex items-center justify-between">
+              <span class="font-black ${titleCol}">${label}</span>
+              <span class="px-2 py-0.5 rounded bg-[#091428] text-[11px] font-bold ${sum.isTeamWin ? 'text-[#0AC8B9]' : 'text-[#A09B8C]'}">
+                ${sum.isTeamWin ? '胜方 (+1胜场分)' : '败方'}
+              </span>
+            </div>
+            <div class="flex items-center justify-between text-[#A09B8C]">
+              <span>真实卧底：</span>
+              <strong class="text-[#E84057]">🎭 ${escapeHTML(ucName)}</strong>
+            </div>
+            <div class="flex items-center justify-between text-[#A09B8C]">
+              <span>队内最高票：</span>
+              <span class="text-[#F0E6D2] font-semibold">${escapeHTML(topVotedText)}</span>
+            </div>
+            <div class="flex items-center justify-between text-[#A09B8C] pt-1 border-t border-white/5">
+              <span>卧底结果：</span>
+              <span class="font-black ${st.color}">${st.text}</span>
+            </div>
+          </div>
+        `;
+      };
+
+      document.getElementById('report-summary-cards').innerHTML =
+        renderTeamSummaryCard(report.blueSummary, '蓝色方结算', 'border-[#0BC6E3]/40', 'text-[#0BC6E3]') +
+        renderTeamSummaryCard(report.redSummary, '红色方结算', 'border-[#E84057]/40', 'text-[#E84057]');
+
+      const breakdownEl = document.getElementById('report-player-breakdown');
+      breakdownEl.innerHTML = report.breakdown.map(item => {
+        const isUC = item.role === 'undercover';
+        const teamDot = item.team === 'blue' ? 'bg-[#0BC6E3]' : 'bg-[#E84057]';
+        return `
+          <div class="p-2.5 rounded-xl bg-[#010A13]/90 border ${isUC ? 'border-[#E84057]/60' : 'border-[#785A28]/35'} flex items-center justify-between gap-2 text-xs">
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5 font-bold text-[#F0E6D2]">
+                <span class="w-2 h-2 rounded-full ${teamDot} shrink-0"></span>
+                <span class="truncate">${escapeHTML(item.name)}</span>
+                ${isUC ? '<span class="text-[10px] text-[#E84057] shrink-0">[卧底]</span>' : ''}
+              </div>
+              <div class="text-[10px] text-[#A09B8C] mt-0.5 truncate">
+                投给：${escapeHTML(item.votedTargetName)} · 获${item.votesReceived}票 · ${escapeHTML(item.reasons.join('，'))}
+              </div>
+            </div>
+            <span class="px-2 py-1 rounded-lg font-black shrink-0 ${
+              item.delta > 0
+                ? 'bg-[#C89B3C]/20 border border-[#C89B3C] text-[#C89B3C]'
+                : 'bg-[#091428] text-[#5B5A56]'
+            }">
+              +${item.delta} 分
+            </span>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderTeamColumn(containerId, members, teamColor, myId, room) {
+      const container = document.getElementById(containerId);
+      container.innerHTML = '';
+      const isVoting = room.status === 'voting';
+      const isRevealed = room.status === 'revealed';
+      const votedFlags = state.isHost ? (room.votes || {}) : (room.votedFlags || {});
+
+      members.forEach((member, idx) => {
+        const isMe = member.id === myId;
+        const isUndercover = member.role === 'undercover';
+        const hasVoted = Boolean(votedFlags[member.id]);
+        const row = document.createElement('div');
+
+        let roleBadgeHTML = '';
+        if (isRevealed) {
+          if (isUndercover) {
+            roleBadgeHTML = `
+              <span class="px-2 py-0.5 rounded-lg bg-[#E84057]/20 border border-[#E84057] text-[#E84057] text-xs font-black flex items-center gap-1 shadow-[0_0_12px_rgba(232,64,87,0.3)]">
+                <i class="fa-solid fa-mask"></i> 潜伏卧底
+              </span>
+            `;
+          } else {
+            roleBadgeHTML = `
+              <span class="px-2 py-0.5 rounded-lg bg-[#0AC8B9]/15 border border-[#0AC8B9]/40 text-[#0AC8B9] text-xs font-bold flex items-center gap-1">
+                <i class="fa-solid fa-shield-halved"></i> 普通召唤师
+              </span>
+            `;
+          }
+        } else if (isVoting) {
+          roleBadgeHTML = hasVoted
+            ? `<span class="px-2 py-0.5 rounded-lg bg-[#0AC8B9]/15 border border-[#0AC8B9]/45 text-[#0AC8B9] text-[11px] font-bold flex items-center gap-1">
+                <i class="fa-solid fa-check"></i> 已投票
+              </span>`
+            : `<span class="px-2 py-0.5 rounded-lg bg-amber-500/10 border border-amber-500/40 text-amber-400 text-[11px] font-semibold flex items-center gap-1">
+                <i class="fa-solid fa-hourglass-half text-[10px]"></i> 思考中
+              </span>`;
+        } else {
+          roleBadgeHTML = `
+            <span class="px-2 py-0.5 rounded-lg bg-[#010A13] border border-[#785A28]/50 text-[#A09B8C] text-[11px] font-semibold flex items-center gap-1">
+              <i class="fa-solid fa-question text-[#C89B3C] text-[10px]"></i> 保密中
+            </span>
+          `;
+        }
+
+        row.className = `p-2.5 rounded-2xl border flex items-center justify-between gap-2 transition ${
+          isRevealed && isUndercover
+            ? 'bg-[#260918]/90 border-[#E84057]'
+            : isMe
+              ? 'bg-[#091428] border-[#C89B3C]'
+              : 'bg-[#010A13]/85 border-[#785A28]/35'
+        }`;
+
+        row.innerHTML = `
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="w-6 h-6 rounded-lg flex items-center justify-center text-xs font-black shrink-0 ${
+              teamColor === 'blue'
+                ? 'bg-[#0BC6E3]/20 text-[#0BC6E3]'
+                : 'bg-[#E84057]/20 text-[#E84057]'
+            }">
+              ${idx + 1}
+            </span>
+            <span class="text-xs sm:text-sm font-bold text-[#F0E6D2] truncate">${escapeHTML(member.name)}</span>
+            ${isMe ? '<span class="px-1.5 py-0.2 rounded bg-[#C89B3C]/20 text-[#C89B3C] text-[10px] font-bold shrink-0">我</span>' : ''}
+          </div>
+          <div class="shrink-0">
+            ${roleBadgeHTML}
+          </div>
+        `;
+
+        container.appendChild(row);
+      });
+    }
+
+    function renderCumulativeLeaderboard(room, isHost) {
+      const listEl = document.getElementById('cumulative-leaderboard-list');
+      const roundsBadge = document.getElementById('leaderboard-rounds-badge');
+      const resetBtn = document.getElementById('btn-reset-scores');
+
+      roundsBadge.textContent = `已结算 ${room.roundCount || 0} 局`;
+      resetBtn.classList.toggle('hidden', !isHost);
+
+      const scoresObj = { ...(room.scores || {}) };
+      // Ensure all currently present players appear in leaderboard
+      room.players.forEach(p => {
+        if (typeof scoresObj[p.name] !== 'number') {
+          scoresObj[p.name] = 0;
+        }
+      });
+
+      const entries = Object.entries(scoresObj)
+        .map(([name, score]) => ({ name, score }))
+        .sort((a, b) => b.score - a.score || a.name.localeCompare(b.name, 'zh-CN'));
+
+      listEl.innerHTML = '';
+      if (entries.length === 0) {
+        listEl.innerHTML = `<div class="col-span-2 text-center text-xs text-[#5B5A56] py-4">暂无积分记录，完成首局投票结算后自动排名</div>`;
+        return;
+      }
+
+      entries.forEach((entry, idx) => {
+        const rank = idx + 1;
+        const isTop1 = rank === 1 && entry.score > 0;
+        const isTop2 = rank === 2 && entry.score > 0;
+        const isTop3 = rank === 3 && entry.score > 0;
+        const isOnline = room.players.some(p => p.name === entry.name);
+
+        const rankBadgeClass = isTop1
+          ? 'bg-gradient-to-br from-[#F0E6D2] to-[#C89B3C] text-[#010A13] font-black shadow-[0_0_12px_rgba(200,155,60,0.5)]'
+          : isTop2
+            ? 'bg-slate-300/20 border border-slate-300 text-slate-200 font-black'
+            : isTop3
+              ? 'bg-amber-700/30 border border-amber-500/60 text-amber-300 font-black'
+              : 'bg-[#091428] border border-[#785A28]/40 text-[#A09B8C] font-bold';
+
+        const card = document.createElement('div');
+        card.className = `p-2.5 rounded-2xl border flex items-center justify-between gap-2 ${
+          isTop1
+            ? 'bg-gradient-to-r from-[#1F180B] to-[#091428] border-[#C89B3C]'
+            : 'bg-[#010A13]/85 border-[#785A28]/35'
+        }`;
+
+        card.innerHTML = `
+          <div class="flex items-center gap-2.5 min-w-0">
+            <span class="w-7 h-7 rounded-xl flex items-center justify-center text-xs shrink-0 ${rankBadgeClass}">
+              ${isTop1 ? '<i class="fa-solid fa-crown"></i>' : rank}
+            </span>
+            <div class="min-w-0">
+              <div class="text-xs sm:text-sm font-bold text-[#F0E6D2] truncate flex items-center gap-1.5">
+                <span class="truncate">${escapeHTML(entry.name)}</span>
+                ${!isOnline ? '<span class="text-[10px] text-[#5B5A56] shrink-0">(暂离)</span>' : ''}
+              </div>
+              <div class="text-[10px] text-[#A09B8C]">
+                ${isTop1 ? '今晚海克斯积分榜首' : `排名第 ${rank} 名`}
+              </div>
+            </div>
+          </div>
+          <div class="px-2.5 py-1 rounded-xl bg-[#091428] border border-[#C89B3C]/40 text-[#C89B3C] font-black text-xs sm:text-sm shrink-0">
+            ${entry.score} <span class="text-[10px] font-normal text-[#A09B8C]">分</span>
+          </div>
+        `;
+        listEl.appendChild(card);
+      });
+    }
+
+    // ==========================================
+    // 11. EVENT LISTENERS & AUTO-INVITE BOOTSTRAP
+    // ==========================================
+    document.getElementById('btn-toggle-sound').addEventListener('click', () => {
+      sfx.muted = !sfx.muted;
+      const icon = document.getElementById('sound-icon');
+      icon.className = sfx.muted ? 'fa-solid fa-volume-xmark text-xs text-[#5B5A56]' : 'fa-solid fa-volume-high text-xs';
+      if (!sfx.muted) sfx.playClick();
+      showToast(sfx.muted ? '海克斯音效已静音' : '海克斯音效已开启', 'info');
+    });
+
+    document.getElementById('btn-create-room').addEventListener('click', () => createRoom(1));
+    document.getElementById('btn-join-room').addEventListener('click', () => joinRoom());
+    document.getElementById('btn-local-mode').addEventListener('click', () => startLocalMode());
+    document.getElementById('btn-leave-room').addEventListener('click', leaveRoom);
+
+    document.getElementById('btn-edit-my-name').addEventListener('click', () => {
+      sfx.playClick();
+      openNicknameModal('rename');
+    });
+
+    document.getElementById('btn-nick-modal-submit').addEventListener('click', () => {
+      sfx.playClick();
+      handleNicknameModalSubmit();
+    });
+
+    document.getElementById('btn-nick-modal-cancel').addEventListener('click', () => {
+      sfx.playClick();
+      closeNicknameModal();
+    });
+
+    document.getElementById('modal-nickname-input').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        handleNicknameModalSubmit();
+      }
+    });
+
+    document.getElementById('btn-copy-code').addEventListener('click', () => {
+      if (state.roomCode) copyToClipboard(state.roomCode, `房间号 ${state.roomCode} 已复制！`);
+    });
+
+    document.getElementById('btn-copy-link').addEventListener('click', () => {
+      if (!state.roomCode) return;
+      const url = new URL(window.location.href);
+      url.searchParams.set('room', state.roomCode);
+      copyToClipboard(
+        `【嚎哭深渊·海克斯5v5卧底内战】房间号：${state.roomCode}\n点击链接直达进房：${url.toString()}`,
+        '邀请链接已复制，朋友点开即可自动直达房间！'
+      );
+    });
+
+    document.getElementById('btn-shuffle-teams').addEventListener('click', shuffleTeamsOnDemand);
+    document.getElementById('btn-fill-bots').addEventListener('click', () => fillBotsToTen(false));
+    document.getElementById('btn-clear-bots').addEventListener('click', clearBots);
+    document.getElementById('btn-start-draw').addEventListener('click', startHextechDraft);
+    document.getElementById('btn-enter-voting').addEventListener('click', enterVotingPhase);
+    document.getElementById('btn-select-winner-blue').addEventListener('click', () => setMatchWinningTeam('blue'));
+    document.getElementById('btn-select-winner-red').addEventListener('click', () => setMatchWinningTeam('red'));
+    document.getElementById('btn-auto-bot-votes').addEventListener('click', autoVoteForBots);
+    document.getElementById('btn-finalize-reveal').addEventListener('click', finalizeRevealAndSettleScores);
+    document.getElementById('btn-back-to-drawn').addEventListener('click', () => {
+      sfx.playClick();
+      if (state.isHost) syncRoomMutation({ status: 'drawn' });
+    });
+    document.getElementById('btn-reshuffle').addEventListener('click', startHextechDraft);
+    document.getElementById('btn-back-lobby').addEventListener('click', resetToLobby);
+    document.getElementById('btn-reset-scores').addEventListener('click', resetAllCumulativeScores);
+
+    document.getElementById('btn-toggle-rules').addEventListener('click', () => {
+      sfx.playClick();
+      document.getElementById('scoring-rules-box').classList.toggle('hidden');
+    });
+
+    // 3D Hextech Card Flip Interaction
+    document.getElementById('secret-card-wrapper').addEventListener('click', () => {
+      state.isCardFlipped = !state.isCardFlipped;
+      const cardInner = document.getElementById('secret-card-inner');
+      if (state.isCardFlipped) {
+        cardInner.classList.add('rotate-y-180');
+        const viewed = state.roomData?.players.find(p => p.id === state.viewingPlayerId);
+        const role = viewed?.id === localPlayerId ? (state.mySecretRole || viewed?.role) : viewed?.role;
+        sfx.playCardFlip(role === 'undercover');
+      } else {
+        cardInner.classList.remove('rotate-y-180');
+        sfx.playClick();
+      }
+    });
+
+    // Chat Interactions
+    document.getElementById('chat-header-bar').addEventListener('click', () => {
+      if (window.innerWidth < 1024) {
+        sfx.playClick();
+        toggleMobileChatDrawer();
+      }
+    });
+
+    document.getElementById('chat-input-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const inputEl = document.getElementById('chat-input-box');
+      if (inputEl.value.trim()) {
+        sfx.playClick();
+        sendUserChatMessage(inputEl.value);
+        inputEl.value = '';
+      }
+    });
+
+    document.querySelectorAll('.btn-quick-phrase').forEach(btn => {
+      btn.addEventListener('click', () => {
+        sfx.playClick();
+        sendUserChatMessage(btn.getAttribute('data-phrase'));
+      });
+    });
+
+    // Boot Application & Direct-Join Invite Handler
+    window.addEventListener('DOMContentLoaded', () => {
+      const savedName = getSavedNickname();
+      if (savedName) {
+        document.getElementById('input-nickname').value = savedName;
+      }
+
+      const params = new URLSearchParams(window.location.search);
+      const roomParam = (params.get('room') || '').trim().toUpperCase();
+
+      if (roomParam && roomParam.length === 4) {
+        document.getElementById('input-room-code').value = roomParam;
+
+        if (savedName) {
+          joinRoom(roomParam, savedName);
+        } else {
+          openNicknameModal('join', roomParam);
+        }
+      }
+    });
+  </script>
+</body>
+</html>
