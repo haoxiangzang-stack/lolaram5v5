@@ -766,7 +766,6 @@
                     <!-- Center Role Emblem -->
                     <div class="flex flex-col items-center text-center my-auto px-2">
                       <div id="card-role-icon-box" class="w-18 h-18 p-4 rounded-3xl flex items-center justify-center mb-3 border shadow-inner">
-                        <img id="card-role-img" src="./impostor.jpg" alt="潜伏卧底" class="hidden w-full h-full object-cover rounded-2xl" />
                         <i id="card-role-icon" class="fa-solid fa-shield-halved text-3xl"></i>
                       </div>
                       <div class="text-[11px] font-bold uppercase tracking-[0.2em] text-[#C89B3C] mb-1">海克斯秘密契约</div>
@@ -962,7 +961,7 @@
                 <!-- Messages dynamically injected here -->
               </div>
 
-              <!-- Custom 6 Quick Banter Phrases Bar (Horizontal Scroll on Mobile, 2-Row Wrap on Desktop) -->
+              <!-- Custom 6 Quick Banter Phrases Bar -->
               <div class="px-2.5 pt-2 pb-1.5 border-t border-[#C89B3C]/20 bg-[#040D1A]/95 w-full overflow-hidden">
                 <div class="flex items-center sm:flex-wrap gap-1.5 overflow-x-auto sm:overflow-visible no-scrollbar pb-0.5" id="quick-phrases-bar">
                   <button type="button" data-phrase="常规海克斯啊" class="btn-quick-phrase shrink-0 px-2.5 py-1 rounded-lg bg-[#091428] hover:bg-[#13284A] border border-[#0AC8B9]/35 text-[#0AC8B9] text-[11px] font-semibold transition">
@@ -3146,8 +3145,6 @@
       const cardBack = document.getElementById('secret-card-back');
       const teamBadge = document.getElementById('card-team-badge');
       const roleIconBox = document.getElementById('card-role-icon-box');
-      const roleImg = document.getElementById('card-role-img');
-      const roleIcon = document.getElementById('card-role-icon');
       const roleTitle = document.getElementById('card-role-title');
       const roleDesc = document.getElementById('card-role-desc');
 
@@ -3162,9 +3159,7 @@
           teamBadge.className = 'w-full py-2 px-4 rounded-xl text-center font-black text-xs sm:text-sm tracking-widest uppercase border bg-[#C89B3C]/15 border-[#C89B3C]/50 text-[#C89B3C]';
           cardBack.className = 'backface-hidden rotate-y-180 absolute inset-0 rounded-3xl bg-gradient-to-b from-[#1F1A10] via-[#091428] to-[#010A13] border-2 border-[#C89B3C] p-5 flex flex-col items-center justify-between shadow-2xl overflow-hidden';
           roleIconBox.className = 'w-18 h-18 p-4 rounded-3xl bg-[#C89B3C]/20 border-[#C89B3C]/60 text-[#C89B3C] flex items-center justify-center mb-3 border shadow-inner';
-          roleImg.classList.add('hidden');
-          roleIcon.classList.remove('hidden');
-          roleIcon.className = 'fa-solid fa-chair text-3xl';
+          roleIconBox.innerHTML = '<i id="card-role-icon" class="fa-solid fa-chair text-3xl"></i>';
           roleTitle.textContent = '替补观战席';
           roleTitle.className = 'text-2xl sm:text-3xl font-black tracking-tight mb-2 text-[#C89B3C]';
           roleDesc.textContent = '你当前坐在板凳区，本局暂未分配阵营，可在公屏OB观战或下一局轮换上场！';
@@ -3178,25 +3173,15 @@
 
           if (isUndercover) {
             cardBack.className = 'backface-hidden rotate-y-180 absolute inset-0 rounded-3xl bg-gradient-to-b from-[#260918] via-[#120714] to-[#010A13] border-2 border-[#E84057] glow-hex-undercover p-5 flex flex-col items-center justify-between shadow-2xl overflow-hidden';
-            roleIconBox.className = 'w-24 h-24 overflow-hidden rounded-3xl bg-[#E84057]/20 border-[#E84057]/60 text-[#E84057] flex items-center justify-center mb-3 border shadow-inner';
-            roleImg.onerror = () => {
-              roleImg.classList.add('hidden');
-              roleIconBox.className = 'w-18 h-18 p-4 rounded-3xl bg-[#E84057]/20 border-[#E84057]/60 text-[#E84057] flex items-center justify-center mb-3 border shadow-inner';
-              roleIcon.classList.remove('hidden');
-              roleIcon.className = 'fa-solid fa-mask text-3xl';
-            };
-            roleImg.classList.remove('hidden');
-            roleIcon.classList.add('hidden');
-            roleIcon.className = 'fa-solid fa-mask text-3xl';
+            roleIconBox.className = 'w-24 h-24 p-0 rounded-2xl bg-[#E84057]/20 border-2 border-[#E84057]/80 flex items-center justify-center mb-3 shadow-inner overflow-hidden mx-auto';
+            roleIconBox.innerHTML = '<img src="./impostor.jpg" alt="潜伏卧底" class="w-full h-full object-cover object-center block mx-auto" onerror="this.outerHTML=\'<i class=\\\'fa-solid fa-mask text-3xl text-[#E84057]\\\'></i>\'" />';
             roleTitle.textContent = '潜伏卧底';
             roleTitle.className = 'text-2xl sm:text-3xl font-black tracking-tight mb-2 text-[#E84057]';
             roleDesc.textContent = '秘密任务：让本队输掉比赛（赢则0分），且不被队友投成最高票（逃脱+2分，0票+4分）！';
           } else {
             cardBack.className = 'backface-hidden rotate-y-180 absolute inset-0 rounded-3xl bg-gradient-to-b from-[#062633] via-[#091428] to-[#010A13] border-2 border-[#0AC8B9] glow-hex-cyan p-5 flex flex-col items-center justify-between shadow-2xl overflow-hidden';
             roleIconBox.className = 'w-18 h-18 p-4 rounded-3xl bg-[#0AC8B9]/20 border-[#0AC8B9]/60 text-[#0AC8B9] flex items-center justify-center mb-3 border shadow-inner';
-            roleImg.classList.add('hidden');
-            roleIcon.classList.remove('hidden');
-            roleIcon.className = 'fa-solid fa-shield-halved text-3xl';
+            roleIconBox.innerHTML = '<i id="card-role-icon" class="fa-solid fa-shield-halved text-3xl"></i>';
             roleTitle.textContent = '普通召唤师';
             roleTitle.className = 'text-2xl sm:text-3xl font-black tracking-tight mb-2 text-[#0AC8B9]';
             roleDesc.textContent = '全力赢下大乱斗（+1分），并在赛后投票抓出本队的海克斯内鬼（+1分）！';
